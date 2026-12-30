@@ -1,5 +1,5 @@
 // Les éditions de WIL Mag : la plus récente est toujours à la une, les autres suivent.
-// Le fichier à lire (PDF) et le prix viennent du tableau de bord ; le numéro écrit dans le titre fait le lien.
+// Le PDF vient du tableau de bord, le prix aussi s'il y est indiqué ; le numéro écrit dans le titre fait le lien.
 import type { Lang } from './content';
 
 type Text = Record<Lang, string>;
@@ -23,7 +23,7 @@ const T = (fr: string, en: string, es: string): Text => ({ fr, en, es });
 
 export const EDITIONS: Edition[] = [
   {
-    number: 2, title: 'WIL Mag N°002', cover: '/photos/couverture-002.jpg',
+    number: 2, price: '3500', title: 'WIL Mag N°002', cover: '/photos/couverture-002.jpg',
     date: T('Août 2026', 'August 2026', 'Agosto de 2026'),
     headline: T('Odette Crescence Ottou, la dame de fer', 'Odette Crescence Ottou, the iron lady', 'Odette Crescence Ottou, la dama de hierro'),
     intro: T(
@@ -65,7 +65,7 @@ export const allEditions = (records: any[]): Edition[] => {
   const link = (r: any) => ({ id: r.id, pdfUrl: r.pdfUrl, price: r.price });
   const known = EDITIONS.map(e => {
     const r = records.find(m => issueNumber(m.title) === e.number);
-    return r ? { ...e, ...link(r) } : e;
+    return r ? { ...e, ...link(r), price: r.price || e.price } : e;
   });
   const others: Edition[] = records.filter(r => !EDITIONS.some(e => e.number === issueNumber(r.title))).map(r => ({
     ...link(r), number: issueNumber(r.title), title: r.title || 'WIL Mag', cover: r.coverImage,

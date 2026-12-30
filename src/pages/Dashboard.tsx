@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import { signInWithPopup, googleProvider, auth, signOut, db, doc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, limit, serverTimestamp, onSnapshot, where, orderBy, OperationType, handleFirestoreError, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from '../firebase';
+import { signInWithPopup, googleProvider, auth, signOut, db, doc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, limit, serverTimestamp, onSnapshot, where, orderBy, OperationType, handleFirestoreError, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from '../firebase';
 import { ARTICLES, VIDEOS, MAGAZINES, EVENTS } from '../constants';
 import { Database, Loader2, Sparkles, FileText, Send, CheckCircle2, AlertCircle, Layout, Settings, Play, Image, Copy, Ticket, XCircle, Download, MessageSquare, Mail, Upload, X, Trash2, Calendar } from 'lucide-react';
 import { useLocalizedField } from '../lib/i18n-utils';
@@ -29,7 +29,7 @@ import GaleriesAdmin from '../components/admin/GaleriesAdmin';
 
 export default function Dashboard() {
   const { user, profile, loading } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const getLocalized = useLocalizedField();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -80,7 +80,8 @@ export default function Dashboard() {
   const [confirmModal, setConfirmModal] = React.useState<{ isOpen: boolean, title: string, message: string, onConfirm: () => void } | null>(null);
 
   // Email/Password Auth State
-  const [authMode, setAuthMode] = React.useState<'choose' | 'login' | 'register'>('choose');
+  const [authMode, setAuthMode] = React.useState<'choose' | 'login' | 'register' | 'reset'>('choose');
+  const [resetState, setResetState] = React.useState<'idle' | 'sending' | 'sent'>('idle');
   const [authEmail, setAuthEmail] = React.useState('');
   const [authPassword, setAuthPassword] = React.useState('');
   const [authName, setAuthName] = React.useState('');
@@ -1323,9 +1324,39 @@ export default function Dashboard() {
       await signInWithEmailAndPassword(auth, authEmail, authPassword);
     } catch (err: any) {
       console.error('Email login error:', err);
-      setError(err.message || t('dashboard_login_error'));
+      setError(authErrorText(err));
     }
   };
+
+  const authErrorText = (err: any) => {
+    switch (err?.code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found': return t('auth_bad_credentials');
+      case 'auth/invalid-email': return t('auth_invalid_email');
+      case 'auth/too-many-requests': return t('auth_too_many');
+      case 'auth/network-request-failed': return t('auth_network');
+      default: return t('auth_failed');
+    }
+  };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setResetState('sending');
+    try {
+      auth.languageCode = i18n.language.slice(0, 2); // langue de l'e-mail envoyé
+      await sendPasswordResetEmail(auth, authEmail.trim());
+      setResetState('sent');
+    } catch (err: any) {
+      // Même réponse que l'adresse soit connue ou non : on ne révèle pas qui a un compte.
+      if (err?.code === 'auth/user-not-found') return setResetState('sent');
+      setResetState('idle');
+      setError(authErrorText(err));
+    }
+  };
+
+  const openReset = () => { setError(null); setResetState('idle'); setAuthMode('reset'); };
 
   const handleEmailRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1526,10 +1557,33 @@ export default function Dashboard() {
                   placeholder="••••••••"
                 />
               </div>
-              <button type="submit" className="btn-premium w-full mt-4">{t('login', 'Login')}</button>
+              <button type="button" onClick={openReset} className="block ml-auto py-2 text-xs text-burgundy underline underline-offset-4 hover:text-gold">{t('forgot_password')}</button>
+              <button type="submit" className="btn-premium w-full">{t('login', 'Login')}</button>
               <div className="text-[10px] text-center mt-4 text-gray-500">
                 {t('dashboard_no_account_yet')} <button type="button" onClick={() => setAuthMode('register')} className="text-gold font-bold hover:underline">{t('dashboard_register')}</button>
               </div>
+            </form>
+          )}
+
+          {authMode === 'reset' && (
+            <form onSubmit={handlePasswordReset} className="space-y-4 text-left">
+              <button type="button" aria-label={t('back')} onClick={() => { setError(null); setAuthMode('login'); }} className="absolute top-4 left-4 p-2 text-gray-400 hover:text-gold"><ArrowLeft size={16} /></button>
+              <h2 className="font-serif text-2xl text-center">{t('forgot_password')}</h2>
+              {resetState === 'sent' ? (
+                <div role="status" className="p-4 bg-green-50 border border-green-100 text-green-800 text-sm leading-relaxed">{t('reset_sent')}</div>
+              ) : (
+                <>
+                  <p className="text-sm text-gray-600 leading-relaxed">{t('reset_desc')}</p>
+                  <div>
+                    <label htmlFor="reset-email" className="block text-[10px] uppercase tracking-widest font-bold text-gray-500 mb-2">Email</label>
+                    <input id="reset-email" type="email" required autoComplete="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)}
+                      className="w-full p-3 border border-gray-200 text-sm focus:border-gold focus:ring-1 focus:ring-gold outline-none" placeholder="votre@email.com" />
+                  </div>
+                  <button type="submit" disabled={resetState === 'sending'} className="btn-premium w-full disabled:opacity-60">{resetState === 'sending' ? t('reset_sending') : t('reset_send')}</button>
+                </>
+              )}
+              <p className="text-xs text-gray-500 leading-relaxed">{t('reset_google')}</p>
+              <button type="button" onClick={() => { setError(null); setAuthMode('login'); }} className="block mx-auto py-2 text-xs text-burgundy underline underline-offset-4">{t('back_to_login')}</button>
             </form>
           )}
 
