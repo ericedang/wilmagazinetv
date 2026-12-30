@@ -1,4 +1,5 @@
-// Partenaires et annonceurs de WIL Mag. Textes et coordonnées viennent de leurs publicités dans le magazine.
+// Partenaires et annonceurs de WIL Mag. Textes et coordonnées viennent du magazine.
+// Affiches de Jeune & Jolie, M.L Mamto, Paule & Océane et Nel’s : créées par WIL Mag, absentes des numéros imprimés.
 // Le tableau de bord (settings/partenaires) peut ajouter, corriger ou masquer un partenaire.
 export interface PartnerAd { src: string; wide?: boolean }
 export interface Partner {
@@ -49,10 +50,12 @@ export const PARTNERS: Partner[] = [
     text: 'Se lever, s’unir, impacter : une association qui accompagne les femmes vers l’excellence et l’autonomie.',
     phones: ['+237 671 03 38 96'], email: 'womanimpactstandup@gmail.com' },
   { id: 'minproff', name: 'MINPROFF', sector: 'Ministère de la Promotion de la Femme et de la Famille', logo: logo('minproff'), ads: [] },
-  { id: 'jeune-jolie', name: 'Jeune & Jolie', sector: 'Bien-être intérieur et physique', logo: logo('jeune-jolie'), ads: [] },
-  { id: 'ml-mamto', name: 'M.L Mamto', sector: 'Maison de couture', logo: logo('ml-mamto'), ads: [] },
-  { id: 'paule-oceane', name: 'Paule & Océane', sector: 'Prêt-à-porter', logo: logo('paule-oceane'), ads: [] },
-  { id: 'nels', name: 'Nel’s', sector: 'Partenaire du magazine', logo: logo('nels'), ads: [] },
+  { id: 'jeune-jolie', name: 'Jeune & Jolie', sector: 'Bien-être intérieur et physique', logo: logo('jeune-jolie'), ads: [ad('jeune-jolie')],
+    text: 'La référence du bien-être intérieur et physique : un institut de soins et une académie qui forme aux métiers du bien-être.' },
+  { id: 'ml-mamto', name: 'M.L Mamto', sector: 'Maison de couture', logo: logo('ml-mamto'), ads: [ad('ml-mamto')],
+    text: 'L’élégance au service de l’indépendance : atelier de couture solidaire et centre de formation professionnelle en haute couture, stylisme et modélisme.' },
+  { id: 'paule-oceane', name: 'Paule & Océane', sector: 'Prêt-à-porter', logo: logo('paule-oceane'), ads: [ad('paule-oceane')] },
+  { id: 'nels', name: 'Nel’s', sector: 'Partenaire du magazine', logo: logo('nels'), ads: [ad('nels')] },
 ];
 
 /** Liste complète : les fiches du tableau de bord remplacent celles d'ici qui portent le même identifiant. */

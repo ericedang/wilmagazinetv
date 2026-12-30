@@ -107,9 +107,9 @@ export default function Partenaires() {
       {others.length > 0 && (
         <section className="border-t border-gray-200 py-14 md:py-20">
           <h2 className="font-serif text-3xl md:text-4xl mb-10 text-center">{t('also_with_us')}</h2>
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <ul className="flex flex-wrap justify-center gap-6">
             {others.map(p => (
-              <li key={p.id} id={p.id} className="scroll-mt-28 border border-gray-100 p-6 flex items-center gap-5">
+              <li key={p.id} id={p.id} className="scroll-mt-28 w-full sm:w-96 border border-gray-100 p-6 flex items-center gap-5">
                 <img src={p.logo} alt="" loading="lazy" className="w-24 h-24 object-contain flex-none" />
                 <div className="min-w-0"><h3 className="font-serif text-xl">{p.name}</h3><p className="text-sm text-gray-600">{p.sector}</p>{p.text && <p className="text-sm text-gray-600 mt-2">{p.text}</p>}<Contacts partner={p} /></div>
               </li>
