@@ -15,6 +15,8 @@ import { useSeo } from '../components/Seo';
 import { shorten, withLang } from '../lib/seo';
 import { articleIdFromParam, articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, toLang } from '../lib/content';
 import { ARTICLES_002 } from '../lib/articles-002';
+import { ARTICLE_PRICE, hasPremium, toAmount } from '../lib/access';
+import { PaymentBox } from '../components/PaymentBox';
 import { PartnerAdSlot } from '../components/Partners';
 import { SocialLinks } from '../components/SocialLinks';
 import BackButton from '../components/BackButton';
@@ -36,144 +38,15 @@ export default function ArticleDetail() {
     path: withLang(articlePath(article), lang !== 'fr' && (article as any)[`title_${lang}`] && (article as any)[`content_${lang}`] ? lang : 'fr'),
   } : null);
 
-  // MMGate state
-  const [mmgateStep, setMmgateStep] = useState<'idle' | 'confirm_duplicate' | 'polling'>('idle');
-  const [paymentPhone, setPaymentPhone] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('momo_mtn');
-  const [paymentLoading, setPaymentLoading] = useState<string | null>(null);
-  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [localAccess, setLocalAccess] = useState(false);
 
-  const isPremiumUser = profile?.subscriptionStatus === 'premium' || profile?.role === 'admin' || profile?.role === 'super-admin' || profile?.role === 'editor';
+  const isPremiumUser = hasPremium(profile);
   const hasPurchased = id && profile?.purchasedArticles?.includes(id);
 
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
   const shareTitle = article ? getLocalized(article, 'title') : '';
 
-  const amountToPay = article && article.price ? parseFloat(article.price.replace(/\s/g, '').replace(/[^\d.]/g, '')) : 1000; // default to 1000 CFA if not set for testing
-
-  const grantAccess = async () => {
-    setLocalAccess(true);
-    if (user && article) {
-      try {
-        await updateDoc(doc(db, 'users', user.uid), {
-          purchasedArticles: arrayUnion(article.id)
-        });
-      } catch (err) {
-        console.error("Error updating user purchasedArticles:", err);
-      }
-    }
-  };
-
-  const startPolling = async (idoper: string) => {
-    setMmgateStep('polling');
-
-    const pollInterval = setInterval(async () => {
-      try {
-        const res = await fetch(`/api/mmgate/status/${idoper}`);
-        const data = await res.json();
-
-        const pendingStates = [300, '300', 401, '401'];
-        if (data.ETATO === 200 || data.ETATO === '200') {
-          clearInterval(pollInterval);
-          setPaymentLoading(null);
-          setMmgateStep('idle');
-          await grantAccess();
-          toast.success("Achat d'article réussi !");
-        } else if (!pendingStates.includes(data.ETATO)) {
-          clearInterval(pollInterval);
-          
-          let errorMessage = "Le paiement a échoué.";
-          if (data.ETATO == 402) errorMessage = "Échec : Solde insuffisant. Veuillez recharger votre compte.";
-          else if (data.ETATO == 403) errorMessage = "Paiement annulé par l'utilisateur.";
-          else if (data.ETATO == 404) errorMessage = "Numéro non valide ou paiement introuvable.";
-          else if (data.ETATO == 500) errorMessage = "Erreur de l'opérateur mobile.";
-
-          setPaymentError(errorMessage);
-          setPaymentLoading(null);
-          setMmgateStep('idle');
-        }
-      } catch (err) {
-        console.error("Polling error:", err);
-      }
-    }, 20000);
-  };
-
-  const handleBuyNow = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!user) {
-      toast.error('Veuillez vous connecter pour acheter.');
-      navigate('/dashboard');
-      return;
-    }
-    if (!paymentPhone) {
-      setPaymentError("Veuillez entrer un numéro de téléphone");
-      return;
-    }
-    const cleanPhone = paymentPhone.replace(/\s+/g, '');
-    if (!/^((237)?6[0-9]{8})$/.test(cleanPhone)) {
-      setPaymentError("Numéro invalide. Format attendu : 6XXXXXXXX ou 2376XXXXXXXX");
-      return;
-    }
-
-    setPaymentError(null);
-    setPaymentLoading('Initialisation...');
-    setMmgateStep('idle');
-
-    try {
-        const response = await fetch('/api/mmgate/payment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              phoneNumber: paymentPhone,
-              amount: amountToPay,
-              reference: `art_${article?.id}_${Date.now()}`
-            }),
-        });
-
-        if (!response.ok) throw new Error('Erreur serveur');
-
-        const data = await response.json();
-        
-        if (data.ETAT === 200 && data.IDOPER) {
-            startPolling(data.IDOPER);
-        } else if (data.ETAT === 600) {
-            setMmgateStep('confirm_duplicate');
-            setPaymentLoading(null);
-        } else {
-            throw new Error(data.message || `Erreur (ETAT: ${data.ETAT})`);
-        }
-    } catch (err: any) {
-        setPaymentError(err.message || t('error_occurred'));
-        setPaymentLoading(null);
-    }
-  };
-
-  const handleMMGateDuplicateConfirm = async () => {
-    setPaymentLoading('Traitement...');
-    try {
-      const response = await fetch('/api/mmgate/payment/confirm-duplicate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            phoneNumber: paymentPhone,
-            amount: amountToPay,
-            reference: `art_${article?.id}_${Date.now()}`
-          }),
-      });
-      const data = await response.json();
-      
-      if (data.ETAT === 200 && data.IDOPER) {
-         startPolling(data.IDOPER);
-      } else {
-         throw new Error(data.message || `Erreur MMGate (ETAT: ${data.ETAT})`);
-      }
-    } catch (err: any) {
-       setPaymentError(err.message || t('error_occurred'));
-       setPaymentLoading(null);
-       setMmgateStep('idle');
-    }
-  };
+  const amountToPay = toAmount(article?.price) || ARTICLE_PRICE;
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -355,61 +228,7 @@ export default function ArticleDetail() {
               <div className="flex flex-col">
                  <h3 className="text-white font-serif text-xl mb-4 text-center md:text-left">Acheter l'article à l'unité</h3>
                  
-                 {mmgateStep === 'confirm_duplicate' ? (
-                    <div className="space-y-4">
-                        <div className="p-3 bg-yellow-500/10 text-yellow-500 rounded text-xs text-left mb-2 border border-yellow-500/20 flex gap-2">
-                            <AlertCircle className="flex-none mt-0.5" size={16} />
-                            Doublon probable avec une transaction récente. Confirmer le paiement ?
-                        </div>
-                        <div className="flex gap-2">
-                            <button onClick={() => setMmgateStep('idle')} className="flex-1 py-2 bg-gray-800 text-white text-xs hover:bg-gray-700">Annuler</button>
-                            <button onClick={handleMMGateDuplicateConfirm} className="flex-1 py-2 bg-gold text-black text-xs hover:bg-yellow-500">Oui, payer</button>
-                        </div>
-                    </div>
-                 ) : mmgateStep === 'polling' ? (
-                    <div className="py-8 text-center flex flex-col items-center">
-                        <Loader2 className="animate-spin text-gold mx-auto mb-4" size={32} />
-                        <p className="text-sm text-gray-400">Veuillez valider le paiement sur votre téléphone (code PIN).</p>
-                    </div>
-                 ) : (
-                    <form onSubmit={handleBuyNow} className="space-y-4 text-left">
-                        {paymentError && (
-                          <div className="p-2 bg-red-500/10 text-red-500 text-xs rounded border border-red-500/20 mb-2">
-                            {paymentError}
-                          </div>
-                        )}
-                        <span className="block text-3xl font-serif text-gold mb-4 text-center md:text-left">{amountToPay} FCFA</span>
-                        <div>
-                           <div className="grid grid-cols-2 gap-2 mb-4">
-                                <button type="button" onClick={() => setPaymentMethod('momo_mtn')} className={`p-3 border rounded text-sm flex items-center justify-center gap-2 ${paymentMethod === 'momo_mtn' ? 'border-yellow-400 text-white' : 'border-gray-700 text-gray-400 hover:border-gray-500'}`}>
-                                    <svg width="20" height="20" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                      <rect width="100" height="100" rx="20" fill="#FFCC00"/>
-                                      <ellipse cx="50" cy="50" rx="35" ry="25" fill="#FFCC00" stroke="black" strokeWidth="4"/>
-                                      <text x="50" y="55" fill="black" fontSize="24" fontFamily="Arial, sans-serif" fontWeight="bold" textAnchor="middle">MTN</text>
-                                    </svg> MTN Mobile Money
-                                </button>
-                                <button type="button" onClick={() => setPaymentMethod('momo_orange')} className={`p-3 border rounded text-sm flex items-center justify-center gap-2 ${paymentMethod === 'momo_orange' ? 'border-orange-500 text-white' : 'border-gray-700 text-gray-400 hover:border-gray-500'}`}>
-                                     <svg width="20" height="20" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                      <rect width="100" height="100" rx="20" fill="#FF6600"/>
-                                      <rect x="25" y="25" width="50" height="50" fill="#FF6600" stroke="white" strokeWidth="4"/>
-                                      <text x="50" y="55" fill="white" fontSize="16" fontFamily="Arial, sans-serif" fontWeight="bold" textAnchor="middle">orange</text>
-                                    </svg> Orange Money
-                                </button>
-                           </div>
-                           <div className="relative">
-                              <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-                              <input 
-                                required type="tel" value={paymentPhone} onChange={(e) => setPaymentPhone(e.target.value)} 
-                                placeholder="Ex: 6XXXXXXXX" 
-                                className="w-full bg-gray-900 border border-gray-700 text-white pl-12 pr-4 py-3 text-sm rounded focus:border-gold outline-none"
-                              />
-                           </div>
-                        </div>
-                        <button disabled={paymentLoading !== null || !user} type="submit" className="w-full bg-white text-black py-3 text-sm uppercase tracking-widest font-bold hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
-                           {paymentLoading ? <><Loader2 size={16} className="animate-spin" /> {paymentLoading}</> : (user ? "Payer cet article" : "Connectez-vous pour acheter")}
-                        </button>
-                    </form>
-                 )}
+                 <PaymentBox dark item={{ kind: 'article', id: article.id }} amount={amountToPay} onPaid={() => setLocalAccess(true)} />
               </div>
             </div>
           </div>

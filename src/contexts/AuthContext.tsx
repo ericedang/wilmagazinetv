@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import type { Payment } from '../lib/access';
 import { auth, db, onAuthStateChanged, doc, getDoc, setDoc, updateDoc, serverTimestamp, FirebaseUser, OperationType, handleFirestoreError, onSnapshot } from '../firebase';
 
 interface UserProfile {
@@ -10,6 +11,8 @@ interface UserProfile {
   subscriptionStatus: 'free' | 'premium';
   favorites: string[];
   readingHistory: string[];
+  premiumUntil?: string;
+  payments?: Payment[];
   purchasedMagazines?: string[];
   purchasedArticles?: string[];
 }

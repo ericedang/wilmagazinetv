@@ -6,12 +6,14 @@ import firebaseConfig from "./firebase-applet-config.json" with { type: "json" }
 import { articleIdFromParam, articleImage, articlePath, categoryLabel, displayDate, isPastEvent, isPlaceholderVideo, parseDate, publishedAt, toLang, type Lang } from "./src/lib/content";
 import { withIssueArticles } from "./src/lib/articles-002";
 import { allEditions } from "./src/lib/editions";
+import { CONDITIONS } from "./src/lib/conditions";
 import { visiblePartners } from "./src/lib/partners";
 import { NOT_FOUND, PAGES, SITE_NAME, SITE_URL, shorten, withLang } from "./src/lib/seo";
 
-const DOCS = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`;
+export const DB_NAME = `projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}`;
+export const DOCS = `https://firestore.googleapis.com/v1/${DB_NAME}/documents`;
 
-const decode = (v: any): any => {
+export const decode = (v: any): any => {
   if (v.arrayValue) return (v.arrayValue.values || []).map(decode);
   if (v.mapValue) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, decode(x)]));
   return v.stringValue ?? v.booleanValue ?? v.timestampValue ?? v.doubleValue ?? (v.integerValue !== undefined ? Number(v.integerValue) : null);
@@ -20,9 +22,10 @@ const decode = (v: any): any => {
 // Les contenus publics sont gardés cinq minutes ; si la base ne répond pas, la dernière copie est servie.
 const cache = new Map<string, { at: number; items: any[] }>();
 const TTL = 5 * 60 * 1000;
-async function list(name: string): Promise<any[]> {
+/** « fresh » relit la base : un prix à payer ne vient jamais d'une copie gardée. */
+export async function list(name: string, fresh = false): Promise<any[]> {
   const hit = cache.get(name);
-  if (hit && Date.now() - hit.at < TTL) return hit.items;
+  if (!fresh && hit && Date.now() - hit.at < TTL) return hit.items;
   try {
     const res = await fetch(`${DOCS}:runQuery?key=${firebaseConfig.apiKey}`, {
       method: "POST",
@@ -39,7 +42,7 @@ async function list(name: string): Promise<any[]> {
     return items;
   } catch (error: any) {
     console.error(`Lecture de « ${name} » impossible :`, error.message);
-    if (hit) return hit.items;
+    if (hit && !fresh) return hit.items;
     throw error;
   }
 }
@@ -90,6 +93,7 @@ const articleList = (articles: any[], lang: Lang) =>
 async function build(pathname: string, lang: Lang): Promise<Page | { redirect: string }> {
   const missing: Page = { status: 404, ...NOT_FOUND[lang], path: pathname, body: `<h1>${esc(NOT_FOUND[lang].title)}</h1><p>${esc(NOT_FOUND[lang].description)}</p>`, noindex: true };
 
+  if (pathname === "/paiement") return { status: 200, title: "Votre paiement | WIL Magazine", description: "", path: pathname, body: "", noindex: true };
   if (pathname === "/dashboard") return { status: 200, title: "Mon compte | WIL Magazine", description: "", path: pathname, body: "", noindex: true };
 
   const param = pathname.match(/^\/articles\/([^/]+)$/)?.[1];
@@ -155,6 +159,10 @@ async function build(pathname: string, lang: Lang): Promise<Page | { redirect: s
       });
     }
   }
+  if (pathname === "/conditions-de-vente") {
+    page.langs = ["fr"]; // texte en français seulement
+    page.body += CONDITIONS.map(([t, ...lines]) => `<section><h2>${esc(t)}</h2>${lines.map(l => `<p>${esc(l)}</p>`).join("")}</section>`).join("");
+  }
   if (pathname === "/partenaires") for (const p of visiblePartners(await setting("partenaires")))
     page.body += `<section><h2>${esc(p.name)}</h2><p>${esc(p.sector)}</p><p>${esc(p.text)}</p>${p.ads.map(a => `<img src="${esc(a.src)}" alt="${esc(`Publicité : ${p.name}`)}">`).join("")}<p>${esc([...(p.phones || []), p.whatsapp, p.email, p.address].filter(Boolean).join(" · "))}</p></section>`;
   if (pathname === "/tv") for (const v of (await safe("videos")).filter(v => !isPlaceholderVideo(v)))
@@ -210,7 +218,7 @@ export async function sitemap(): Promise<string> {
     for (const l of langs) urls.push(`<url><loc>${esc(SITE_URL + withLang(path, l))}</loc>${lastmod ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>` : ""}${alternates}</url>`);
   };
   const galleries = await list("galeries").catch(() => []);
-  for (const path of Object.keys(PAGES)) if (path !== "/galeries" || galleries.length) add(path, ["fr", "en", "es"]);
+  for (const path of Object.keys(PAGES)) if (path !== "/galeries" || galleries.length) add(path, path === "/conditions-de-vente" ? ["fr"] : ["fr", "en", "es"]);
   for (const a of await publicArticles()) add(articlePath(a), (["fr", "en", "es"] as Lang[]).filter(l => l === "fr" || (a[`title_${l}`] && a[`content_${l}`])), publishedAt(a));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>`;
 }

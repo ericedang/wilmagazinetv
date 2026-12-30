@@ -41,6 +41,11 @@ export const PAGES: Record<string, Record<Lang, Meta>> = {
     en: { title: 'Our partners and advertisers | WIL Magazine Cameroon', description: 'Banking, insurance, beauty, events, training: discover the partners of WIL Magazine, their offers and contact details.' },
     es: { title: 'Nuestros socios y anunciantes | WIL Magazine Camerún', description: 'Banca, seguros, belleza, eventos, formación: descubra a los socios de WIL Magazine, sus ofertas y sus datos de contacto.' },
   },
+  '/conditions-de-vente': {
+    fr: { title: 'Conditions de vente et de remboursement | WIL Magazine', description: 'Paiement, livraison, annulation, remboursement et vie privée : les conditions de vente de WIL Magazine, à Yaoundé, au Cameroun.' },
+    en: { title: 'Terms of sale and refunds | WIL Magazine', description: 'Payment, delivery, cancellation, refunds and privacy: the terms of sale of WIL Magazine, Yaoundé, Cameroon.' },
+    es: { title: 'Condiciones de venta y reembolso | WIL Magazine', description: 'Pago, entrega, cancelación, reembolsos y privacidad: las condiciones de venta de WIL Magazine, Yaundé, Camerún.' },
+  },
   '/subscribe': {
     fr: { title: "S'abonner à WIL Magazine : 1 500 FCFA par mois", description: 'Abonnez-vous à WIL Magazine dès 1 500 FCFA par mois ou 15 000 FCFA par an : articles réservés, magazine numérique et vidéos.' },
     en: { title: 'Subscribe to WIL Magazine: 1,500 FCFA per month', description: 'Subscribe to WIL Magazine from 1,500 FCFA per month or 15,000 FCFA per year: members-only articles, digital magazine and videos.' },

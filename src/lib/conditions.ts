@@ -1,0 +1,11 @@
+// Page exigée par Flutterwave : ce qui est vendu, la livraison, les remboursements, la vie privée, le contact.
+export const CONDITIONS: string[][] = [
+  ['Qui vend', 'WIL Magazine, édité par le Groupe WIL MEDIA, Yaoundé, Cameroun. Téléphone : +237 697 061 084. E-mail : contact@womenimpactlevel.com.'],
+  ['Ce que nous vendons', 'Des numéros du magazine à lire en ligne, des articles réservés, des abonnements d’un mois ou d’un an et des billets pour nos événements. Chaque prix est affiché en francs CFA avant le paiement.', 'L’abonnement ne se renouvelle pas tout seul : aucun prélèvement n’a lieu à la fin de la période.'],
+  ['Le paiement', 'Vous payez par Orange Money, MTN MoMo ou carte bancaire, par l’intermédiaire d’un prestataire de paiement. Votre code secret et votre numéro de carte ne passent jamais par notre site. Des frais du prestataire peuvent s’ajouter ; ils sont indiqués avant la validation.'],
+  ['La livraison', 'Un contenu numérique s’ouvre sur votre compte dès que le paiement est confirmé, en général en quelques minutes. Un billet est enregistré au nom et à l’adresse e-mail indiqués.', 'Si rien ne s’ouvre dans l’heure, écrivez-nous avec la date, le montant et la référence du paiement.'],
+  ['Remboursements', 'Nous remboursons un paiement débité deux fois, un paiement dont l’accès n’a pas pu être ouvert, ou un contenu illisible que nous ne pouvons pas corriger. La demande se fait dans les 14 jours.', 'Un numéro, un article ou un abonnement déjà ouvert et consulté n’est pas remboursé, sauf défaut de notre part.'],
+  ['Billets et annulation', 'Si nous annulons un événement, le billet est remboursé en totalité. S’il est reporté, le billet reste valable ; vous pouvez aussi demander le remboursement. Vous pouvez annuler votre billet jusqu’à 7 jours avant la date.'],
+  ['Délais', 'Nous répondons à chaque demande sous un jour ouvré. Le remboursement est fait sur le moyen de paiement utilisé ; le délai dépend ensuite de l’opérateur ou de la banque.'],
+  ['Vie privée', 'Nous gardons votre nom, votre e-mail et la liste de vos achats pour ouvrir vos accès et répondre à vos demandes. Ils sont transmis au prestataire de paiement pour traiter la transaction, et ne sont jamais vendus.'],
+];

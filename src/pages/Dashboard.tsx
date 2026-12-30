@@ -16,6 +16,8 @@ import ReactMarkdown from 'react-markdown';
 import PageBuilder from '../components/sections/PageBuilder';
 import ImageUploader from '../components/admin/ImageUploader';
 import FileUploader from '../components/admin/FileUploader';
+import { PaymentHistory } from '../components/PaymentHistory';
+import { addMonths, isSubscriber } from '../lib/access';
 import { PartnersManager } from '../components/admin/PartnersManager';
 import { SocialLinksForm } from '../components/SocialLinks';
 import { DEFAULT_COVER } from '../lib/photos';
@@ -1284,23 +1286,19 @@ export default function Dashboard() {
     }
   };
 
-  useEffect(() => {
-    const sessionId = searchParams.get('session_id');
-    if (sessionId && user && profile && profile.subscriptionStatus !== 'premium') {
-      const userRef = doc(db, 'users', user.uid);
-      updateDoc(userRef, {
-        subscriptionStatus: 'premium',
-        updatedAt: serverTimestamp()
-      }).then(() => {
-        showStatus(t('dashboard_premium_activated'));
-        // Remove session_id from URL
-        navigate('/dashboard', { replace: true });
-      }).catch(err => {
-        console.error('Error updating subscription:', err);
-        showStatus(t('dashboard_premium_activation_error'), "error");
-      });
+  // Activation à la main, après un virement par exemple.
+  const handleSubscription = async (u: any, months: string) => {
+    if (months === '0' && !window.confirm(`Arrêter l'abonnement de ${u.email} ?`)) return;
+    const from = isSubscriber(u) && u.premiumUntil ? new Date(u.premiumUntil) : new Date();
+    try {
+      await updateDoc(doc(db, 'users', u.id), months === '0'
+        ? { subscriptionStatus: 'free', premiumUntil: null }
+        : { subscriptionStatus: 'premium', premiumUntil: addMonths(from, Number(months)).toISOString() });
+      showStatus(months === '0' ? 'Abonnement arrêté.' : 'Abonnement activé.');
+    } catch {
+      showStatus("L'abonnement n'a pas pu être modifié.", 'error');
     }
-  }, [searchParams, user, profile]);
+  };
 
   const handleLogin = async () => {
     setError(null);
@@ -1660,7 +1658,7 @@ export default function Dashboard() {
               </div>
               <h3 className="font-serif text-2xl mb-1">{profile?.displayName}</h3>
               <div className="flex items-center justify-center gap-2 text-[10px] text-gold uppercase tracking-[0.2em] font-bold">
-                {profile?.subscriptionStatus === 'premium' ? (
+                {isSubscriber(profile) ? (
                   <>
                     <ShieldCheck size={12} />
                     <span>{t('dashboard_premium_member')}</span>
@@ -1909,7 +1907,7 @@ export default function Dashboard() {
                 </div>
                 <div className="bg-white p-6 border border-gray-100 shadow-sm">
                   <div className="text-gray-400 text-[10px] uppercase tracking-widest font-bold mb-2">{t('dashboard_premium_subscribers')}</div>
-                  <div className="text-3xl font-serif text-gold">{users.filter(u => u.subscriptionStatus === 'premium').length}</div>
+                  <div className="text-3xl font-serif text-gold">{users.filter(u => isSubscriber(u)).length}</div>
                 </div>
               </div>
             </div>
@@ -2622,18 +2620,32 @@ export default function Dashboard() {
                         <td className="p-4">
                           <span className={cn(
                             "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
-                            u.subscriptionStatus === 'premium' ? "bg-gold/20 text-gold" : "bg-gray-100 text-gray-400"
+                            isSubscriber(u) ? "bg-gold/20 text-gold" : "bg-gray-100 text-gray-400"
                           )}>
-                            {u.subscriptionStatus || 'free'}
+                            {isSubscriber(u) ? 'premium' : 'free'}
+                          </span>
+                          <span className="block mt-1 text-gray-500">{isSubscriber(u) && u.premiumUntil ? `jusqu'au ${new Date(u.premiumUntil).toLocaleDateString('fr-FR')}` : ''}
                           </span>
                         </td>
                         <td className="p-4">
-                          <button className="p-2 hover:text-gold transition-colors"><ShieldCheck size={14} /></button>
+                          <select value="" aria-label={`Abonnement de ${u.email}`} onChange={e => handleSubscription(u, e.target.value)} className="border border-gray-200 p-2 text-xs">
+                            <option value="" disabled>Abonnement…</option>
+                            <option value="1">Ajouter 1 mois</option>
+                            <option value="12">Ajouter 1 an</option>
+                            {isSubscriber(u) && <option value="0">Arrêter</option>}
+                          </select>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="bg-white border border-gray-100 shadow-sm p-6 md:p-8">
+                <h3 className="font-serif text-2xl mb-4">Paiements reçus</h3>
+                <PaymentHistory everyone rows={[
+                  ...users.flatMap(u => (u.payments || []).map((p: any) => ({ ...p, who: u.displayName ? `${u.displayName} · ${u.email}` : u.email }))),
+                  ...reservations.filter(r => r.paymentRef && r.status !== 'cancelled').map(r => ({ ref: r.paymentRef, label: r.eventTitle, amount: r.amount || 0, method: r.paymentMethod, at: r.createdAt?.toDate?.().toISOString() || '', who: `${r.userName} · ${r.userEmail}` })),
+                ]} />
               </div>
             </div>
           ) : activeTab === 'messages-mgmt' ? (
@@ -3565,52 +3577,19 @@ export default function Dashboard() {
                 <div className="relative z-10">
                   <span className="text-[10px] uppercase tracking-[0.4em] font-bold opacity-70 mb-4 block">{t('dashboard_current_status')}</span>
                   <h3 className="text-5xl font-serif mb-6">
-                    {profile?.subscriptionStatus === 'premium' ? t('dashboard_premium_member_title') : t('dashboard_free_account_title')}
+                    {isSubscriber(profile) ? t('dashboard_premium_member_title') : t('dashboard_free_account_title')}
                   </h3>
                   <p className="text-burgundy-light text-lg mb-10 max-w-md">
-                    {profile?.subscriptionStatus === 'premium' 
+                    {isSubscriber(profile) 
                       ? t('dashboard_premium_access_desc') 
                       : t('dashboard_free_account_desc')}
                   </p>
-                  <button className="bg-white text-burgundy px-10 py-4 font-bold uppercase tracking-widest text-xs hover:bg-gold hover:text-black-rich transition-all">
-                    {profile?.subscriptionStatus === 'premium' ? t('dashboard_manage_subscription') : t('dashboard_become_premium')}
-                  </button>
+{profile?.premiumUntil && isSubscriber(profile) && <p className="mb-8 font-bold">{t('pay_until')} {new Date(profile.premiumUntil).toLocaleDateString()}</p>}
+                  <Link to="/subscribe" className="inline-block bg-white text-burgundy px-10 py-4 font-bold text-sm hover:bg-gold hover:text-black-rich transition-all">
+                    {isSubscriber(profile) ? t('dashboard_manage_subscription') : t('dashboard_become_premium')}
+                  </Link>
                 </div>
               </div>
-
-              {profile?.subscriptionStatus !== 'premium' && (
-                <div className="bg-gray-50 p-8 border border-gray-100">
-                  <h4 className="font-serif text-xl mb-6 flex items-center gap-3">
-                    <CreditCard className="text-gold" />
-                    {t('dashboard_local_payment')}
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <button className="flex items-center justify-between p-4 bg-white border border-gray-200 hover:border-gold transition-all group">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-[#FFCC00] rounded-lg flex items-center justify-center font-bold text-black">MTN</div>
-                        <div className="text-left">
-                          <div className="text-xs font-bold uppercase tracking-widest">MTN Mobile Money</div>
-                          <div className="text-[10px] text-gray-400">{t('dashboard_instant_payment')}</div>
-                        </div>
-                      </div>
-                      <ArrowRight size={16} className="text-gray-300 group-hover:text-gold transition-colors" />
-                    </button>
-                    <button className="flex items-center justify-between p-4 bg-white border border-gray-200 hover:border-gold transition-all group">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-[#FF6600] rounded-lg flex items-center justify-center font-bold text-white">OM</div>
-                        <div className="text-left">
-                          <div className="text-xs font-bold uppercase tracking-widest">Orange Money</div>
-                          <div className="text-[10px] text-gray-400">{t('dashboard_secure_fast')}</div>
-                        </div>
-                      </div>
-                      <ArrowRight size={16} className="text-gray-300 group-hover:text-gold transition-colors" />
-                    </button>
-                  </div>
-                  <p className="mt-4 text-[9px] text-gray-400 uppercase tracking-widest text-center">
-                    {t('dashboard_partner_processing_hint')}
-                  </p>
-                </div>
-              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8">
                 <div className="p-8 border border-gray-100 bg-white">
@@ -3631,10 +3610,7 @@ export default function Dashboard() {
                 </div>
                 <div className="p-8 border border-gray-100 bg-white">
                   <h4 className="font-serif text-xl mb-4">{t('dashboard_billing')}</h4>
-                  <p className="text-sm text-gray-500 mb-6">{t('dashboard_billing_desc')}</p>
-                  <button className="text-gold font-bold uppercase tracking-widest text-[10px] flex items-center gap-2 hover:text-burgundy transition-colors">
-                    <CreditCard size={14} /> {t('dashboard_payment_history')}
-                  </button>
+                  <PaymentHistory rows={profile?.payments || []} />
                 </div>
               </div>
             </motion.div>
@@ -3651,10 +3627,10 @@ export default function Dashboard() {
                 <div className="bg-burgundy text-white p-8 shadow-lg">
                   <div className="text-[10px] uppercase tracking-[0.3em] mb-4 opacity-70 font-bold">{t('dashboard_subscription')}</div>
                   <div className="text-2xl font-serif mb-2">
-                    {profile?.subscriptionStatus === 'premium' ? t('dashboard_active') : t('dashboard_inactive')}
+                    {isSubscriber(profile) ? t('dashboard_active') : t('dashboard_inactive')}
                   </div>
                   <p className="text-[10px] opacity-60">
-                    {profile?.subscriptionStatus === 'premium' ? t('dashboard_auto_renewal') : t('dashboard_upgrade_hint')}
+                    {isSubscriber(profile) ? (profile?.premiumUntil ? `${t('pay_until')} ${new Date(profile.premiumUntil).toLocaleDateString()}` : '') : t('dashboard_upgrade_hint')}
                   </p>
                 </div>
                 
@@ -3706,11 +3682,11 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {profile?.subscriptionStatus !== 'premium' && (
+              {!isSubscriber(profile) && (
                 <div className="bg-gray-50 p-12 border border-dashed border-gold text-center">
                   <h3 className="text-2xl font-serif mb-4">{t('dashboard_unlock_unlimited')}</h3>
                   <p className="text-gray-600 mb-8 max-w-md mx-auto">{t('dashboard_unlock_unlimited_desc')}</p>
-                  <button className="btn-gold">{t('dashboard_view_offers')}</button>
+                  <Link to="/subscribe" className="btn-gold">{t('dashboard_view_offers')}</Link>
                 </div>
               )}
             </>

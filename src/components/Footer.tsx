@@ -96,7 +96,7 @@ export default function Footer() {
 
         <div className="pt-10 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-[10px] uppercase tracking-widest text-gray-500 space-y-4 md:space-y-0">
           <p>{t('footer_text')}</p>
-          {/* Mentions légales, confidentialité et publicité : à remettre quand ces pages existeront. */}
+          <Link to="/conditions-de-vente" className="hover:text-white transition-colors">{t('terms_of_sale')}</Link>
         </div>
       </div>
     </footer>

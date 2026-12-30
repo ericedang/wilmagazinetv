@@ -1,4 +1,5 @@
 import React from 'react';
+import { hasPremium } from '../lib/access';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import { Crown, Lock, Loader2, Search, X } from 'lucide-react';
@@ -15,7 +16,7 @@ export default function Articles() {
   const { t, i18n } = useTranslation();
   const lang = toLang(i18n.language);
   const getLocalized = useLocalizedField();
-  const isPremium = profile?.subscriptionStatus === 'premium';
+  const isPremium = hasPremium(profile);
   const { data: articles, loading } = useArticles();
   const [activeCategory, setActiveCategory] = React.useState('Tous');
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -145,7 +146,7 @@ export default function Articles() {
                 {displayDate(article, lang)}
               </div>
               <Link 
-                to={article.isPremium && !isPremium ? "/subscribe" : articlePath(article)}
+                to={articlePath(article)}
                 className="text-[10px] uppercase tracking-widest font-bold text-black-rich hover:text-gold transition-colors flex items-center gap-2"
               >
                 {t('read_more')}
