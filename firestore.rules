@@ -126,7 +126,9 @@ service cloud.firestore {
     // Comments Collection
     match /comments/{commentId} {
       allow read: if resource.data.status == 'approved' || isEditorOrAdmin();
-      allow write: if isAuthenticated();
+      // Un inscrit propose un commentaire en son nom ; seule l'équipe le valide ou le supprime.
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending';
+      allow update, delete: if isEditorOrAdmin();
     }
 
     // Announcements Collection
@@ -148,7 +150,8 @@ service cloud.firestore {
     // Messages Collection
     match /messages/{messageId} {
       allow read: if isAdmin();
-      allow write: if true; // Public can send messages
+      allow create: if request.resource.data.status == 'new'; // tout visiteur peut écrire
+      allow update, delete: if isAdmin();
     }
 
     // Media Collection (Workaround for Storage Rules)

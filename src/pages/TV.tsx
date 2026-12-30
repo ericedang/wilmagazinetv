@@ -6,11 +6,12 @@ import { useFirestoreCollection } from '../hooks/useFirestoreCollection';
 import { Video } from '../types';
 import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { db, doc, updateDoc, arrayUnion, arrayRemove, OperationType, handleFirestoreError } from '../firebase';
 import { toast } from 'react-hot-toast';
 import { useLocalizedField } from '../lib/i18n-utils';
+import { isPlaceholderVideo } from '../lib/content';
 import BackButton from '../components/BackButton';
 
 interface VideoShelfProps {
@@ -112,8 +113,8 @@ const VideoShelf = ({ title, videos, onSelect }: VideoShelfProps) => {
 export default function TV() {
   const navigate = useNavigate();
   const { profile, user } = useAuth();
-  const { data: videos, loading } = useFirestoreCollection<Video>('videos');
-  const { data: announcements } = useFirestoreCollection<{ text: string; isActive: boolean }>('announcements');
+  const { data: allVideos, loading } = useFirestoreCollection<Video>('videos');
+  const videos = allVideos.filter(v => !isPlaceholderVideo(v));
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [activeCategory, setActiveCategory] = useState('Tous');
@@ -146,11 +147,6 @@ export default function TV() {
     }
   };
 
-  const activeAnnouncements = announcements.filter(a => a.isActive);
-  const tickerText = activeAnnouncements.length > 0 
-    ? activeAnnouncements.map(a => a.text).join(' • ') + ' • '
-    : "Women Impact Summit 2026 : Le 24 Avril à l'Hôtel Djeuga Palace de Yaoundé • Cérémonie de lancement de WIL magazine • Bienvenue sur Women Impact TV • Le prochain magazine papier sera disponible le 15 mai • ";
-
   const featuredVideo = videos[0];
   const categories = ['Tous', 'Interview', 'Documentaire', 'Masterclass', 'Reportage', 'Mindset', 'Leadership', 'Technologie', 'Société'];
 
@@ -166,28 +162,6 @@ export default function TV() {
         <div className="bg-black pt-24 pb-4 container-custom">
           <BackButton className="text-white/40 hover:text-gold" />
         </div>
-      )
-    },
-    {
-      id: 'tv-live',
-      orderIndex: -10,
-      component: (
-        <section className="bg-burgundy py-4 border-b border-white/10">
-          <div className="container-custom flex items-center gap-4">
-            <div className="flex items-center gap-2 bg-red-600 px-3 py-1 rounded animate-pulse">
-              <Radio size={14} className="text-white" />
-              <span className="text-[10px] font-bold text-white uppercase tracking-widest">LIVE</span>
-            </div>
-            <div className="flex-grow overflow-hidden">
-              <div className="text-white text-sm font-serif italic truncate">
-                {t('common.live_tv')}: Women Impact Summit 2026 - En direct de Yaoundé (Hôtel Djeuga Palace)
-              </div>
-            </div>
-            <button className="text-gold text-[10px] font-bold uppercase tracking-widest border border-gold/30 px-4 py-1 hover:bg-gold hover:text-black transition-all">
-              {t('common.watch_now')}
-            </button>
-          </div>
-        </section>
       )
     },
     {
@@ -222,7 +196,7 @@ export default function TV() {
                   className="max-w-4xl"
                 >
                   <span className="text-gold uppercase tracking-[0.4em] text-xs mb-6 block font-bold">
-                    {t('common.exclusive')} • {getLocalized(featuredVideo, 'category')}
+                    {t('exclusive')} • {getLocalized(featuredVideo, 'category')}
                   </span>
 
                   <h1 className="text-5xl md:text-8xl font-serif text-white mb-8 leading-tight tracking-tighter">
@@ -238,7 +212,7 @@ export default function TV() {
                       onClick={() => setSelectedVideo(featuredVideo)}
                       className="bg-gold text-black-rich px-8 py-4 font-bold uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center gap-2"
                     >
-                      <Play fill="currentColor" size={16} /> {t('common.watch_now')}
+                      <Play fill="currentColor" size={16} /> {t('watch_now')}
                     </button>
                     <button 
                       onClick={() => toggleWatchlist(featuredVideo.id)}
@@ -265,11 +239,18 @@ export default function TV() {
                 </button>
                 <div className="h-12 w-[1px] bg-white/20" />
                 <div className="text-white/40 text-[10px] uppercase tracking-[0.3em] font-bold">
-                  {t('common.scroll_explore')}
+                  {t('scroll_explore')}
                 </div>
               </div>
             </>
-          ) : null}
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <span className="text-gold uppercase tracking-[0.4em] text-xs mb-6 font-bold">WIL TV</span>
+              <h1 className="text-4xl md:text-6xl font-serif text-white mb-6">{t('tv_soon')}</h1>
+              <p className="text-gray-300 max-w-xl mb-10 leading-relaxed">{t('tv_soon_desc')}</p>
+              <Link to="/articles" className="btn-gold">{t('all_articles')}</Link>
+            </div>
+          )}
         </section>
       )
     },
@@ -300,7 +281,7 @@ export default function TV() {
               ))}
             </div>
             <div className="hidden md:flex items-center gap-4 text-white/40 text-[10px] uppercase tracking-widest font-bold">
-              <span>{filteredVideos.length} {t('common.all_videos')}</span>
+              <span>{filteredVideos.length} {t('all_videos')}</span>
             </div>
           </div>
         </div>
@@ -377,9 +358,12 @@ export default function TV() {
     }
   ];
 
+  // Sans émission, les filtres et les étagères vides ne s'affichent pas.
+  const visibleSections = videos.length ? nativeSections : nativeSections.filter(s => !['tv-navigation', 'tv-shelves'].includes(s.id));
+
   return (
     <div className="min-h-[100dvh] bg-black pb-12">
-      <PageBuilder pageSlug="tv" nativeSections={nativeSections} />
+      <PageBuilder pageSlug="tv" nativeSections={visibleSections} />
 
       {/* Video Modal Overlay */}
       <AnimatePresence>
@@ -424,10 +408,10 @@ export default function TV() {
                     )}
                   >
                     <Bookmark size={16} fill={profile?.favorites?.includes(selectedVideo.id) ? "currentColor" : "none"} /> 
-                    {profile?.favorites?.includes(selectedVideo.id) ? t('remove_from_my_list') : t('common.save')}
+                    {profile?.favorites?.includes(selectedVideo.id) ? t('remove_from_my_list') : t('save')}
                   </button>
                   <button className="flex items-center gap-2 text-white/60 hover:text-white transition-colors text-xs uppercase tracking-widest font-bold">
-                    <Share2 size={16} /> {t('common.share')}
+                    <Share2 size={16} /> {t('share')}
                   </button>
                 </div>
               </div>

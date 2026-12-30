@@ -3,10 +3,11 @@ import { motion } from 'motion/react';
 import { Calendar, MapPin, Users, ArrowRight, Star, Loader2, ArrowLeft } from 'lucide-react';
 import { useFirestoreCollection } from '../hooks/useFirestoreCollection';
 import { Event } from '../types';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ReservationModal from '../components/ReservationModal';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedField } from '../lib/i18n-utils';
+import { isPastEvent } from '../lib/content';
 import BackButton from '../components/BackButton';
 
 export default function Events() {
@@ -93,15 +94,16 @@ export default function Events() {
               </div>
 
               <div className="flex items-center gap-12">
+                {isPastEvent(event) ? (
+                  <span className="border border-gray-300 text-gray-500 px-8 py-4 text-xs uppercase tracking-widest font-bold">{t('event_past')}</span>
+                ) : (
                 <button 
                   onClick={() => handleOpenModal(event.id)}
                   className="btn-premium px-12 py-4"
                 >
                   {t('book_my_place')}
                 </button>
-                <button className="text-[10px] uppercase tracking-widest font-bold hover:text-gold transition-colors flex items-center gap-3 group">
-                  {t('learn_more')} <ArrowRight size={16} className="group-hover:translate-x-2 transition-transform" />
-                </button>
+                )}
               </div>
             </div>
           </motion.div>
@@ -121,14 +123,14 @@ export default function Events() {
           <p className="text-gray-400 mb-10 max-w-2xl mx-auto uppercase tracking-widest text-xs font-bold leading-loose">
             {t('organize_event_description')}
           </p>
-          <button className="btn-gold px-12">{t('become_partner')}</button>
+          <Link to="/#contact" className="btn-gold px-12">{t('become_partner')}</Link>
         </div>
       </section>
 
       <ReservationModal 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        events={events}
+        events={events.filter(e => !isPastEvent(e))}
         selectedEventId={selectedEventId}
       />
     </div>

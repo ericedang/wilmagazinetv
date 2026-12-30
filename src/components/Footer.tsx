@@ -1,10 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Facebook, Instagram, Twitter, Youtube, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { addDoc, collection, db, serverTimestamp } from '../firebase';
 
 export default function Footer() {
   const { t } = useTranslation();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+
+  // L'inscription arrive dans la messagerie du tableau de bord, comme les demandes de contact.
+  const handleNewsletter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (status === 'sending') return;
+    setStatus('sending');
+    try {
+      await addDoc(collection(db, 'messages'), {
+        name: email, email, subject: 'Newsletter', message: 'Inscription à la newsletter depuis le site.',
+        status: 'new', createdAt: serverTimestamp(),
+      });
+      setEmail('');
+      setStatus('done');
+    } catch (error) {
+      console.error('Newsletter :', error);
+      setStatus('error');
+    }
+  };
   
   return (
     <footer className="bg-black-rich text-white pt-20 pb-10">
@@ -17,15 +38,10 @@ export default function Footer() {
               WOMEN IMPACT MEDIA GROUP<br />
               Yaoundé, Cameroun<br />
               Tél: +237 697 061 084<br />
-              Email: contact@womenimpact.com<br />
-              Web: <a href="https://www.wilmagazinetv.com" target="_blank" rel="noopener noreferrer" className="hover:text-gold transition-colors">www.wilmagazinetv.com</a>
+              Email: <a href="mailto:contact@womenimpactlevel.com" className="hover:text-gold transition-colors">contact@womenimpactlevel.com</a><br />
+              Web: <Link to="/" className="hover:text-gold transition-colors">wilmagazinetv.com</Link>
             </p>
-            <div className="flex space-x-5">
-              <a href="#" className="text-gray-400 hover:text-gold transition-colors"><Facebook size={20} /></a>
-              <a href="#" className="text-gray-400 hover:text-gold transition-colors"><Instagram size={20} /></a>
-              <a href="#" className="text-gray-400 hover:text-gold transition-colors"><Twitter size={20} /></a>
-              <a href="#" className="text-gray-400 hover:text-gold transition-colors"><Youtube size={20} /></a>
-            </div>
+            {/* Réseaux sociaux : à remettre avec les vraies adresses des pages. */}
           </div>
 
           {/* Links Sections */}
@@ -55,26 +71,30 @@ export default function Footer() {
             <p className="text-gray-400 text-sm mb-6">
               {t('newsletter_description')}
             </p>
-            <form className="flex">
+            <form className="flex" onSubmit={handleNewsletter}>
               <input 
                 type="email" 
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-label={t('your_email')}
                 placeholder={t('your_email')} 
                 className="bg-white/5 border border-white/10 px-4 py-3 text-sm w-full focus:outline-none focus:border-gold transition-colors"
               />
-              <button className="bg-gold text-black-rich px-6 py-3 hover:bg-white transition-colors">
+              <button disabled={status === 'sending'} aria-label={t('subscribe')} className="bg-gold text-black-rich px-6 py-3 hover:bg-white transition-colors disabled:opacity-50">
                 <Mail size={20} />
               </button>
             </form>
+            <p role="status" className="text-sm mt-3 text-gold min-h-5">
+              {status === 'done' && t('newsletter_done')}
+              {status === 'error' && t('newsletter_error')}
+            </p>
           </div>
         </div>
 
         <div className="pt-10 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-[10px] uppercase tracking-widest text-gray-500 space-y-4 md:space-y-0">
           <p>{t('footer_text')}</p>
-          <div className="flex space-x-8">
-            <a href="#" className="hover:text-white transition-colors">{t('legal_notice')}</a>
-            <a href="#" className="hover:text-white transition-colors">{t('privacy_policy')}</a>
-            <a href="#" className="hover:text-white transition-colors">{t('advertising')}</a>
-          </div>
+          {/* Mentions légales, confidentialité et publicité : à remettre quand ces pages existeront. */}
         </div>
       </div>
     </footer>

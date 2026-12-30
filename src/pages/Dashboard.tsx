@@ -8,7 +8,7 @@ import { useLocalizedField } from '../lib/i18n-utils';
 import { ArrowRight, LogOut, User, CreditCard, Bookmark, History, ShieldCheck, ArrowLeft, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { GoogleGenAI, Type } from "@google/genai";
+import { generateWithAi } from '../lib/ai';
 import * as mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { cn } from '../lib/utils';
@@ -545,12 +545,6 @@ export default function Dashboard() {
     setError(null);
     
     try {
-      const configRes = await fetch('/api/config');
-      const { geminiApiKey } = await configRes.json();
-      if (!geminiApiKey) {
-        throw new Error("L'API key Gemini est manquante.");
-      }
-      const ai = new GoogleGenAI({ apiKey: geminiApiKey });
       
       const prompt = `You are a world-class AI editorial assistant for "Women In Leadership" (WIL), a premium African media platform.
         
@@ -591,30 +585,30 @@ export default function Dashboard() {
         If multiple files are provided, synthesize the information across all of them to create a coherent editorial output.`;
 
       const schema = {
-        type: Type.OBJECT,
+        type: "OBJECT",
         properties: {
           articles: {
-            type: Type.ARRAY,
+            type: "ARRAY",
             items: {
-              type: Type.OBJECT,
+              type: "OBJECT",
               properties: {
-                title: { type: Type.STRING },
-                summary: { type: Type.STRING },
-                content: { type: Type.STRING },
-                category: { type: Type.STRING },
-                readTime: { type: Type.STRING },
-                image: { type: Type.STRING }
+                title: { type: "STRING" },
+                summary: { type: "STRING" },
+                content: { type: "STRING" },
+                category: { type: "STRING" },
+                readTime: { type: "STRING" },
+                image: { type: "STRING" }
               },
               required: ["title", "summary", "content", "category", "image"]
             }
           },
           quotes: {
-            type: Type.ARRAY,
+            type: "ARRAY",
             items: {
-              type: Type.OBJECT,
+              type: "OBJECT",
               properties: {
-                text: { type: Type.STRING },
-                author: { type: Type.STRING }
+                text: { type: "STRING" },
+                author: { type: "STRING" }
               },
               required: ["text", "author"]
             }
@@ -636,8 +630,7 @@ export default function Dashboard() {
           })
         ];
 
-        response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+        response = await generateWithAi({
           contents: {
             parts: parts
           },
@@ -648,8 +641,7 @@ export default function Dashboard() {
           }
         });
       } else {
-        response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+        response = await generateWithAi({
           contents: `${prompt}\n\nINPUT:\n${aiInput}`,
           config: {
             responseMimeType: "application/json",
@@ -684,17 +676,10 @@ export default function Dashboard() {
     setIsTranslating(true);
     setSeedStatus('Traduction en cours...');
     try {
-      const configRes = await fetch('/api/config');
-      const { geminiApiKey } = await configRes.json();
-      if (!geminiApiKey) {
-        throw new Error("L'API key Gemini est manquante.");
-      }
-      const ai = new GoogleGenAI({ apiKey: geminiApiKey });
       
       const translateField = async (text: string) => {
         if (!text) return '';
-        const res = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
+        const res = await generateWithAi({
           contents: `Translate the following French text into high-quality professional English. Retain any markdown formatting. DO NOT add any extra conversational text or quotes around the output, just provide the translation:\n\n${text}`
         });
         return res.text || text;

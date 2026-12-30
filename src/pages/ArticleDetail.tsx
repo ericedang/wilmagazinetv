@@ -11,16 +11,27 @@ import { toast } from 'react-hot-toast';
 import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedField } from '../lib/i18n-utils';
+import { useSeo } from '../components/Seo';
+import { shorten, withLang } from '../lib/seo';
+import { articleIdFromParam, articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, toLang } from '../lib/content';
 import BackButton from '../components/BackButton';
 
 export default function ArticleDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id: param } = useParams<{ id: string }>();
+  const id = param && articleIdFromParam(param); // l'adresse contient le titre, puis l'identifiant
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = toLang(i18n.language);
   const getLocalized = useLocalizedField();
   const { profile, user } = useAuth();
   const [article, setArticle] = useState<Article | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useSeo(article ? {
+    title: `${getLocalized(article, 'title')} | WIL Magazine`,
+    description: shorten(getLocalized(article, 'excerpt') || ''),
+    path: withLang(articlePath(article), lang !== 'fr' && (article as any)[`title_${lang}`] && (article as any)[`content_${lang}`] ? lang : 'fr'),
+  } : null);
 
   // MMGate state
   const [mmgateStep, setMmgateStep] = useState<'idle' | 'confirm_duplicate' | 'polling'>('idle');
@@ -130,7 +141,7 @@ export default function ArticleDetail() {
             throw new Error(data.message || `Erreur (ETAT: ${data.ETAT})`);
         }
     } catch (err: any) {
-        setPaymentError(err.message || t('common.error_occurred'));
+        setPaymentError(err.message || t('error_occurred'));
         setPaymentLoading(null);
     }
   };
@@ -155,7 +166,7 @@ export default function ArticleDetail() {
          throw new Error(data.message || `Erreur MMGate (ETAT: ${data.ETAT})`);
       }
     } catch (err: any) {
-       setPaymentError(err.message || t('common.error_occurred'));
+       setPaymentError(err.message || t('error_occurred'));
        setPaymentLoading(null);
        setMmgateStep('idle');
     }
@@ -258,9 +269,9 @@ export default function ArticleDetail() {
 
         <header className="mb-16">
           <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-gold mb-6 font-bold">
-            <span>{getLocalized(article, 'category')}</span>
+            <span>{categoryLabel(article.category, lang)}</span>
             <span className="w-1 h-1 bg-gray-300 rounded-full" />
-            <span className="text-gray-400">{t('reading')} {getLocalized(article, 'date')}</span>
+            <span className="text-gray-400">{displayDate(article, lang)}</span>
           </div>
           <h1 className="text-3xl md:text-5xl lg:text-7xl font-serif mb-12 leading-tight">
             {getLocalized(article, 'title')}
@@ -295,12 +306,12 @@ export default function ArticleDetail() {
 
         <div className="aspect-video mb-16 overflow-hidden shadow-2xl bg-gray-100">
           <img 
-            src={article.image || `https://picsum.photos/seed/${article.id}/1600/900`} 
+            src={articleImage(article.image, 1600)} 
             alt={getLocalized(article, 'title')} 
             className="w-full h-full object-cover" 
             referrerPolicy="no-referrer" 
             onError={(e) => {
-              (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${article.id}/1600/900`;
+              (e.target as HTMLImageElement).src = DEFAULT_COVER;
             }}
           />
         </div>

@@ -1,22 +1,25 @@
-import React, { Component, ReactNode } from 'react';
+import React, { Component, lazy, ReactNode, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import Home from './pages/Home';
-import Magazine from './pages/Magazine';
-import TV from './pages/TV';
-import Articles from './pages/Articles';
-import Events from './pages/Events';
-import Subscribe from './pages/Subscribe';
-import Dashboard from './pages/Dashboard';
-import ArticleDetail from './pages/ArticleDetail';
 import { AuthProvider } from './contexts/AuthContext';
 import ContactFloating from './components/ContactFloating';
 import BreakingNewsBar from './components/BreakingNewsBar';
 import { useScrollToHash } from './hooks/useScrollToHash';
 import { Toaster } from 'react-hot-toast';
+import Seo from './components/Seo';
+import NotFound from './pages/NotFound';
 
-import Galeries from './pages/Galeries';
+// Chaque page se charge à la demande : un visiteur ne télécharge plus tout le tableau de bord.
+const Home = lazy(() => import('./pages/Home'));
+const Magazine = lazy(() => import('./pages/Magazine'));
+const TV = lazy(() => import('./pages/TV'));
+const Articles = lazy(() => import('./pages/Articles'));
+const Events = lazy(() => import('./pages/Events'));
+const Subscribe = lazy(() => import('./pages/Subscribe'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ArticleDetail = lazy(() => import('./pages/ArticleDetail'));
+const Galeries = lazy(() => import('./pages/Galeries'));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean, error: any }> {
   state = { hasError: false, error: null as any };
@@ -44,8 +47,10 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <div className="flex flex-col min-h-[100dvh]">
+          <Seo />
           <Navbar />
           <main className="flex-grow">
+            <Suspense fallback={<div className="min-h-[100dvh]" />}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/magazine" element={<Magazine />} />
@@ -56,7 +61,9 @@ export default function App() {
               <Route path="/galeries" element={<Galeries />} />
               <Route path="/subscribe" element={<Subscribe />} />
               <Route path="/dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </main>
           <Footer />
           <ContactFloating />

@@ -53,7 +53,7 @@ export default function Galeries() {
         </div>
       ) : galeries.length === 0 ? (
         <div className="text-center text-gray-400 py-24">
-          Aucune galerie disponible pour le moment.
+          {t('gallery_empty')}
         </div>
       ) : (
         <>

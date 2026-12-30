@@ -40,7 +40,9 @@ const BreakingNewsBar = () => {
     };
   }, []);
 
-  const activeAnnouncements = announcements.filter(a => a.isActive !== false);
+  const activeAnnouncements = announcements
+    .filter((a, i, all) => a.isActive !== false && all.findIndex(b => b.text?.trim() === a.text?.trim()) === i) // les doublons ne passent qu'une fois
+    .slice(0, 12);
   const textLength = activeAnnouncements.reduce((acc, a) => acc + (a.text?.length || 0), 0);
   
   // Base duration is calculated from text length so it doesn't move weirdly fast if there's a lot of text

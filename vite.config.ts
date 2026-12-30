@@ -26,6 +26,15 @@ export default defineConfig(({mode}) => {
       hmr: process.env.DISABLE_HMR !== 'true',
     },
     build: {
+      rollupOptions: {
+        output: {
+          // Ces bibliothèques changent rarement : le navigateur les garde d'une version à l'autre.
+          manualChunks: {
+            firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
+            react: ['react', 'react-dom', 'react-router-dom'],
+          },
+        },
+      },
     }
   };
 });

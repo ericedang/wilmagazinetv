@@ -1,17 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import PageBuilder from '../components/sections/PageBuilder';
 import { useFirestoreCollection } from '../hooks/useFirestoreCollection';
 import { Magazine as MagazineType } from '../types';
 import { Loader2, ArrowLeft } from 'lucide-react';
-import MagazineViewer from '../components/MagazineViewer';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedField } from '../lib/i18n-utils';
 import BackButton from '../components/BackButton';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
-import ReactMarkdown from 'react-markdown';
+
+const MagazineViewer = lazy(() => import('../components/MagazineViewer')); // le lecteur PDF est lourd
 
 export default function Magazine() {
   const navigate = useNavigate();
@@ -134,6 +134,7 @@ export default function Magazine() {
       
       <AnimatePresence>
         {selectedMagazine && (
+          <Suspense fallback={null}>
           <MagazineViewer 
             pdfUrl={selectedMagazine.pdfUrl} 
             title={getLocalized(selectedMagazine, 'title')} 
@@ -141,6 +142,7 @@ export default function Magazine() {
             price={selectedMagazine.price || '2000'}
             onClose={() => setSelectedMagazine(null)} 
           />
+          </Suspense>
         )}
       </AnimatePresence>
     </div>

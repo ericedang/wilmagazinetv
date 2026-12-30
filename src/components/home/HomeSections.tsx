@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useLocalizedField } from '../../lib/i18n-utils';
+import { articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, isPastEvent, isPlaceholderVideo, parseDate, toLang } from '../../lib/content';
 
 export const Hero = () => {
   const { t } = useTranslation();
@@ -15,8 +16,9 @@ export const Hero = () => {
     <section id="hero" className="relative h-[100dvh] w-full flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0 bg-black/40 z-10" />
       <img 
-        src="https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=2000" 
-        alt="Hero Background" 
+        src="https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=70&w=1600" 
+        alt="" 
+        fetchPriority="high"
         className="absolute inset-0 w-full h-full object-cover scale-105 animate-slow-zoom"
         referrerPolicy="no-referrer"
       />
@@ -70,7 +72,7 @@ export const FeaturedMagazine = () => {
               <div className="absolute -inset-4 bg-gold/10 blur-2xl group-hover:bg-gold/20 transition-all duration-500" />
               <img 
                 src={magazine.coverImage} 
-                alt="Magazine Cover" 
+                alt={getLocalized(magazine, 'title')} loading="lazy" 
                 className="relative w-full shadow-2xl transform group-hover:scale-[1.02] transition-transform duration-500"
                 referrerPolicy="no-referrer"
               />
@@ -99,11 +101,12 @@ export const FeaturedMagazine = () => {
 };
 
 export const TVSection = () => {
-  const { data: videos, loading } = useFirestoreCollection<Video>('videos');
+  const { data: allVideos, loading } = useFirestoreCollection<Video>('videos');
+  const videos = allVideos.filter(v => !isPlaceholderVideo(v));
   const { t } = useTranslation();
   const getLocalized = useLocalizedField();
 
-  if (loading) return null;
+  if (loading || videos.length === 0) return null;
 
   return (
     <section id="tv" className="py-24 bg-black-rich text-white">
@@ -146,8 +149,10 @@ export const TVSection = () => {
 };
 
 export const ArticlesGrid = () => {
-  const { data: articles, loading } = useFirestoreCollection<Article>('articles');
-  const { t } = useTranslation();
+  const { data: allArticles, loading } = useFirestoreCollection<Article>('articles');
+  const articles = allArticles.filter(a => !a.isHidden);
+  const { t, i18n } = useTranslation();
+  const lang = toLang(i18n.language);
   const getLocalized = useLocalizedField();
 
   if (loading || articles.length === 0) return null;
@@ -161,48 +166,49 @@ export const ArticlesGrid = () => {
         </div>
         <div className="editorial-grid">
           <div className="md:col-span-8">
-            <Link to={`/articles/${articles[0].id}`} className="group block">
+            <Link to={articlePath(articles[0])} className="group block">
               <div className="relative overflow-hidden aspect-[16/9] mb-6 bg-gray-100">
                 <img 
-                  src={articles[0].image || `https://picsum.photos/seed/${articles[0].id}/1600/900`} 
+                  src={articleImage(articles[0].image, 1200)} 
                   alt={getLocalized(articles[0], 'title')} 
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                   referrerPolicy="no-referrer" 
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${articles[0].id}/1600/900`;
+                    (e.target as HTMLImageElement).src = DEFAULT_COVER;
                   }}
                 />
-                <div className="absolute top-6 left-6 bg-burgundy text-white px-4 py-1 text-[10px] uppercase tracking-widest">{getLocalized(articles[0], 'category')}</div>
+                <div className="absolute top-6 left-6 bg-burgundy text-white px-4 py-1 text-[10px] uppercase tracking-widest">{categoryLabel(articles[0].category, lang)}</div>
               </div>
               <h3 className="text-3xl md:text-4xl font-serif mb-4 group-hover:text-burgundy transition-colors">{getLocalized(articles[0], 'title')}</h3>
               <p className="text-gray-600 mb-6 line-clamp-2">{getLocalized(articles[0], 'excerpt')}</p>
               <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.2em] text-gray-400">
                 <span>{t('dashboard_by', 'By')} {articles[0].author}</span>
                 <span className="w-1 h-1 bg-gold rounded-full" />
-                <span>{articles[0].date}</span>
+                <span>{displayDate(articles[0], lang)}</span>
               </div>
             </Link>
           </div>
           <div className="md:col-span-4 space-y-12">
             {articles.slice(1, 3).map((article) => (
-              <Link key={article.id} to={`/articles/${article.id}`} className="group block">
+              <Link key={article.id} to={articlePath(article)} className="group block">
                 <div className="relative overflow-hidden aspect-video mb-4 bg-gray-100">
                   <img 
-                    src={article.image || `https://picsum.photos/seed/${article.id}/800/600`} 
+                    src={articleImage(article.image, 800)} 
+                    loading="lazy"
                     alt={getLocalized(article, 'title')} 
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                     referrerPolicy="no-referrer" 
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${article.id}/800/600`;
+                      (e.target as HTMLImageElement).src = DEFAULT_COVER;
                     }}
                   />
                   {article.isPremium && <div className="absolute top-4 right-4 bg-gold text-black-rich p-2"><Crown size={12} /></div>}
                 </div>
                 <h4 className="text-xl font-serif mb-2 group-hover:text-burgundy transition-colors">{getLocalized(article, 'title')}</h4>
                 <div className="flex items-center gap-3 text-[9px] uppercase tracking-widest text-gray-400">
-                  <span>{getLocalized(article, 'category')}</span>
+                  <span>{categoryLabel(article.category, lang)}</span>
                   <span className="w-1 h-1 bg-gold rounded-full" />
-                  <span>{getLocalized(article, 'date')}</span>
+                  <span>{displayDate(article, lang)}</span>
                 </div>
               </Link>
             ))}
@@ -218,7 +224,7 @@ export const PortraitOfMonth = () => {
   return (
     <section id="portrait" className="relative py-32 bg-black-rich overflow-hidden">
       <div className="absolute inset-0 opacity-40">
-        <img src="https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&q=80&w=2000" alt="Portrait Background" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+        <img src="https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&q=80&w=2000" alt="" loading="lazy" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
       </div>
       <div className="container-custom relative z-10">
         <div className="max-w-2xl">
@@ -229,7 +235,7 @@ export const PortraitOfMonth = () => {
           <p className="text-gray-300 text-lg mb-10 leading-relaxed italic">
             "{t('dashboard_quote_test', 'True leadership is about opening doors where others only see walls. It is an horizon of justice.')}"
           </p>
-          <Link to="/articles/1" className="btn-gold">{t('read_interview')}</Link>
+          <Link to="/articles" className="btn-gold">{t('read_interview')}</Link>
         </div>
       </div>
     </section>
@@ -240,7 +246,14 @@ export const EventsSection = () => {
   const { data: events, loading } = useFirestoreCollection<Event>('events');
   const { t } = useTranslation();
   const getLocalized = useLocalizedField();
-  const event = events[0];
+  const event = events.filter(e => !isPastEvent(e)).sort((a, b) => (parseDate(a.date)?.getTime() ?? Infinity) - (parseDate(b.date)?.getTime() ?? Infinity))[0];
+  const target = event ? parseDate(event.date) : null;
+  const [now, setNow] = React.useState(Date.now());
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const left = target ? Math.max(0, target.getTime() - now) : 0;
 
   if (loading || !event) return null;
 
@@ -252,14 +265,14 @@ export const EventsSection = () => {
             <h2 className="text-4xl md:text-5xl font-serif mb-2">{t('events')}</h2>
             <p className="text-burgundy uppercase tracking-widest text-xs font-bold">{t('dont_miss')}</p>
           </div>
-          <div className="flex gap-6 text-center">
-            {[{ label: t('days'), val: '45' }, { label: t('hours'), val: '12' }, { label: t('minutes'), val: '30' }].map((item) => (
+          {left > 0 && <div className="flex gap-6 text-center">
+            {[{ label: t('days'), val: Math.floor(left / 86400000) }, { label: t('hours'), val: Math.floor(left / 3600000) % 24 }, { label: t('minutes'), val: Math.floor(left / 60000) % 60 }].map((item) => (
               <div key={item.label} className="bg-gray-50 border border-gray-100 p-4 min-w-[80px]">
                 <div className="text-2xl font-serif text-burgundy">{item.val}</div>
                 <div className="text-[9px] uppercase tracking-widest text-gray-400">{item.label}</div>
               </div>
             ))}
-          </div>
+          </div>}
         </div>
         <div className="relative group overflow-hidden">
           <img src={event.image} alt={getLocalized(event, 'title')} className="w-full h-[500px] object-cover transition-transform duration-1000 group-hover:scale-105" referrerPolicy="no-referrer" />

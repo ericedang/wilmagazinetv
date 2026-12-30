@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import { complements } from './i18n-complements';
 
 const resources = {
   fr: {
@@ -1827,13 +1828,18 @@ const resources = {
   }
 };
 
+for (const lang of ['fr', 'en', 'es'] as const) Object.assign(resources[lang].common, complements[lang]);
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
-    lng: 'en', // default language
-    fallbackLng: 'en',
+    // Français par défaut ; ?lang=en ou le choix du visiteur l'emportent.
+    detection: { order: ['querystring', 'localStorage'], lookupQuerystring: 'lang', lookupLocalStorage: 'wil_langue', caches: ['localStorage'] },
+    fallbackLng: 'fr',
+    supportedLngs: ['fr', 'en', 'es'],
+    nonExplicitSupportedLngs: true,
     ns: ['common'],
     defaultNS: 'common',
     interpolation: {

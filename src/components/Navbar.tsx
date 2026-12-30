@@ -58,20 +58,22 @@ export default function Navbar() {
               forceScrolledStyle ? "text-burgundy hover:text-gold" : "text-white hover:text-gold"
             )}
             onClick={() => setIsOpen(!isOpen)}
+            aria-label={t('menu')}
+            aria-expanded={isOpen}
           >
             {isOpen ? <X /> : <Menu />}
           </button>
 
           {/* Logo */}
-          <Link to="/" className="flex flex-col items-center group">
+          <Link to="/" className="flex flex-col items-center group flex-none whitespace-nowrap">
             <span className={cn(
-              "font-serif text-3xl md:text-4xl font-bold tracking-tighter transition-colors duration-500 group-hover:text-gold",
+              "font-serif text-2xl sm:text-3xl xl:text-4xl font-bold tracking-tighter transition-colors duration-500 group-hover:text-gold",
               forceScrolledStyle ? "text-burgundy" : "text-white"
             )}>
               Women <span className="font-light italic">Impact</span>
             </span>
             <span className={cn(
-              "text-[8px] md:text-[9px] tracking-[0.4em] uppercase transition-colors duration-500 text-center",
+              "text-[8px] md:text-[9px] tracking-[0.25em] xl:tracking-[0.4em] uppercase transition-colors duration-500 text-center",
               forceScrolledStyle ? "text-gold" : "text-gold-light"
             )}>
               Excellence & Leadership
@@ -79,7 +81,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center space-x-8">
+          <div className="hidden lg:flex items-center space-x-4 xl:space-x-8">
             {navLinks.map((link) => {
               const isActive = location.pathname === link.path;
               return (
@@ -87,7 +89,7 @@ export default function Navbar() {
                 <Link
                   to={link.path}
                   className={cn(
-                    "text-xs uppercase tracking-widest font-medium transition-colors flex items-center gap-1 pb-1 relative",
+                    "text-[11px] xl:text-xs uppercase tracking-wider xl:tracking-widest font-medium transition-colors flex items-center gap-1 pb-1 relative",
                     forceScrolledStyle ? "text-black-rich hover:text-burgundy" : "text-white hover:text-gold",
                     isActive && (forceScrolledStyle ? "text-burgundy" : "text-gold")
                   )}
@@ -132,7 +134,7 @@ export default function Navbar() {
               {t('subscribe')}
             </Link>
             <Link 
-              to="/dashboard" 
+              to="/dashboard" aria-label={t('my_account')} 
               className={cn(
                 "p-2 transition-colors relative duration-300",
                 forceScrolledStyle ? "text-burgundy hover:text-gold" : "text-white hover:text-gold"
@@ -151,7 +153,7 @@ export default function Navbar() {
               "border-none p-0",
               forceScrolledStyle ? "text-gray-600 hover:text-burgundy" : "text-white/80 hover:text-gold"
             )} />
-            <Link to="/dashboard" className={cn(
+            <Link to="/dashboard" aria-label={t('my_account')} className={cn(
               "transition-colors",
               forceScrolledStyle ? "text-burgundy hover:text-gold" : "text-white hover:text-gold"
             )}>

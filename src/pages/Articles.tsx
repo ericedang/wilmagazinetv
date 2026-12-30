@@ -7,22 +7,21 @@ import { useFirestoreCollection } from '../hooks/useFirestoreCollection';
 import { Article } from '../types';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedField } from '../lib/i18n-utils';
+import { articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, toLang } from '../lib/content';
 import BackButton from '../components/BackButton';
 
 export default function Articles() {
   const { profile } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = toLang(i18n.language);
   const getLocalized = useLocalizedField();
   const isPremium = profile?.subscriptionStatus === 'premium';
   const { data: articles, loading } = useFirestoreCollection<Article>('articles');
   const [activeCategory, setActiveCategory] = React.useState('Tous');
   const [searchQuery, setSearchQuery] = React.useState('');
 
-  const categories = [
-    'Tous', 'Leadership', 'Mindset & Succès', 'Foi & Leadership', 
-    'Science', 'Culture', 'Transformation Personnelle', 'Portrait', 
-    'Business', 'Technologie', 'Inspiration'
-  ];
+  // Seules les rubriques qui contiennent des articles sont proposées.
+  const categories: string[] = ['Tous', ...Array.from(new Set<string>(articles.filter(a => !a.isHidden && a.category).map(a => a.category)))];
 
   const filteredArticles = articles.filter(a => {
     if (a.isHidden) return false;
@@ -83,7 +82,7 @@ export default function Articles() {
                 onClick={() => setActiveCategory(cat)}
                 className={`hover:text-gold transition-colors relative group ${activeCategory === cat ? 'text-gold' : ''}`}
               >
-                {cat === 'Tous' ? t('all') : cat}
+                {cat === 'Tous' ? t('all') : categoryLabel(cat, lang)}
                 <span className={`absolute -bottom-2 left-0 h-[1px] bg-gold transition-all ${activeCategory === cat ? 'w-full' : 'w-0 group-hover:w-full'}`} />
               </button>
             ))}
@@ -102,12 +101,13 @@ export default function Articles() {
           >
             <div className="aspect-video bg-gray-100 mb-8 overflow-hidden relative shadow-sm">
               <img 
-                src={article.image || `https://picsum.photos/seed/${article.id}/800/600`} 
+                src={articleImage(article.image, 800)} 
+                loading="lazy"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 alt={getLocalized(article, 'title')}
                 referrerPolicy="no-referrer"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${article.id}/800/600`;
+                  (e.target as HTMLImageElement).src = DEFAULT_COVER;
                 }}
               />
               {article.isPremium && (
@@ -127,14 +127,14 @@ export default function Articles() {
             </div>
             
             <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-gold mb-4 font-bold">
-              <span>{getLocalized(article, 'category')}</span>
+              <span>{categoryLabel(article.category, lang)}</span>
               {article.isPremium && <span className="w-1 h-1 bg-gray-300 rounded-full" />}
               {article.isPremium && <span className="text-gray-400">Premium</span>}
             </div>
 
-            <h3 className="font-serif text-2xl mb-4 group-hover:text-burgundy transition-colors leading-tight">
-              {getLocalized(article, 'title')}
-            </h3>
+            <h2 className="font-serif text-2xl mb-4 group-hover:text-burgundy transition-colors leading-tight">
+              <Link to={articlePath(article)}>{getLocalized(article, 'title')}</Link>
+            </h2>
             
             <p className="text-gray-600 text-sm mb-8 line-clamp-3 leading-relaxed">
               {getLocalized(article, 'excerpt')}
@@ -142,10 +142,10 @@ export default function Articles() {
 
             <div className="flex items-center justify-between pt-6 border-t border-gray-100">
               <div className="text-[9px] uppercase tracking-widest text-gray-400 font-medium">
-                {getLocalized(article, 'date')}
+                {displayDate(article, lang)}
               </div>
               <Link 
-                to={article.isPremium && !isPremium ? "/subscribe" : `/articles/${article.id}`}
+                to={article.isPremium && !isPremium ? "/subscribe" : articlePath(article)}
                 className="text-[10px] uppercase tracking-widest font-bold text-black-rich hover:text-gold transition-colors flex items-center gap-2"
               >
                 {t('read_more')}
@@ -157,12 +157,12 @@ export default function Articles() {
 
       {filteredArticles.length === 0 && (
         <div className="text-center py-20 text-gray-500">
-          <p className="text-lg mb-2">Aucun article ne correspond à votre recherche.</p>
+          <p className="text-lg mb-2">{t('no_article_found')}</p>
           <button 
             onClick={() => { setSearchQuery(''); setActiveCategory('Tous'); }}
             className="text-gold hover:text-burgundy transition-colors text-sm font-bold uppercase tracking-widest"
           >
-            Réinitialiser les filtres
+            {t('reset_filters')}
           </button>
         </div>
       )}

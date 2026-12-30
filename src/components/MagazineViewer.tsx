@@ -173,7 +173,7 @@ const MagazineViewer: React.FC<MagazineViewerProps> = ({ pdfUrl, title, magazine
             throw new Error(data.message || `Erreur (ETAT: ${data.ETAT})`);
         }
     } catch (err: any) {
-        setPaymentError(err.message || t('common.error_occurred'));
+        setPaymentError(err.message || t('error_occurred'));
         setPaymentLoading(null);
     }
   };
@@ -198,7 +198,7 @@ const MagazineViewer: React.FC<MagazineViewerProps> = ({ pdfUrl, title, magazine
          throw new Error(data.message || `Erreur MMGate (ETAT: ${data.ETAT})`);
       }
     } catch (err: any) {
-       setPaymentError(err.message || t('common.error_occurred'));
+       setPaymentError(err.message || t('error_occurred'));
        setPaymentLoading(null);
        setMmgateStep('idle');
     }

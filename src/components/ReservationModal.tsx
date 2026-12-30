@@ -155,7 +155,7 @@ export default function ReservationModal({ isOpen, onClose, events, selectedEven
          throw new Error(data.message || `Erreur MMGate (ETAT: ${data.ETAT})`);
       }
     } catch (err: any) {
-       setError(err.message || t('common.error_occurred'));
+       setError(err.message || t('error_occurred'));
        setLoading(null);
        setMmgateStep('idle');
     }
@@ -209,7 +209,7 @@ export default function ReservationModal({ isOpen, onClose, events, selectedEven
             throw new Error(data.message || `Erreur lors de l'initiation (ETAT: ${data.ETAT})`);
         }
     } catch (err: any) {
-        setError(err.message || t('common.error_occurred'));
+        setError(err.message || t('error_occurred'));
         setLoading(null);
     }
   };

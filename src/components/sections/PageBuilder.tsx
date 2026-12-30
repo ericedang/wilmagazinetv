@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useCustomSections, useAdminSections } from '../../hooks/useCustomSections';
 import DynamicSection from './DynamicSection';
 import EditModeToggle, { AdminSectionControls, AddSectionButton } from '../admin/EditModeToggle';
-import SectionEditor from '../admin/SectionEditor';
 import { db, doc, deleteDoc, updateDoc } from '../../firebase';
 import { CustomSection } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
+
+const SectionEditor = lazy(() => import('../admin/SectionEditor')); // outil de l'équipe, chargé à l'ouverture
 
 interface PageBuilderProps {
   pageSlug: string;
@@ -121,6 +122,7 @@ export default function PageBuilder({ pageSlug, nativeSections, onSelectSection,
       <EditModeToggle isEditing={isEditing} onToggle={() => setIsEditing(!isEditing)} />
 
       {(isAdding || editingSection) && (
+        <Suspense fallback={null}>
         <SectionEditor 
           section={editingSection}
           pageSlug={pageSlug}
@@ -130,6 +132,7 @@ export default function PageBuilder({ pageSlug, nativeSections, onSelectSection,
             setEditingSection(null);
           }}
         />
+        </Suspense>
       )}
 
       {/* Confirmation Modal for Deletion */}

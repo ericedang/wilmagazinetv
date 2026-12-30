@@ -118,7 +118,7 @@ export default function Subscribe() {
          throw new Error(data.message || `Erreur MMGate (ETAT: ${data.ETAT})`);
       }
     } catch (err: any) {
-       setStatus({ text: err.message || t('common.error_occurred'), type: 'error' });
+       setStatus({ text: err.message || t('error_occurred'), type: 'error' });
        setLoading(null);
        setMmgateStep('idle');
     }
@@ -176,7 +176,7 @@ export default function Subscribe() {
             }
         } catch (err: any) {
             console.error("MMGate Error:", err);
-            setStatus({ text: err.message || t('common.error_occurred'), type: 'error' });
+            setStatus({ text: err.message || t('error_occurred'), type: 'error' });
             setLoading(null);
         }
         return;
@@ -184,7 +184,7 @@ export default function Subscribe() {
 
     // Manual Bank Transfer
     if (paymentMethod === 'bank_transfer') {
-      setLoading(t('common.processing') || 'Traitement...');
+      setLoading(t('processing') || 'Traitement...');
       try {
         await addDoc(collection(db, 'messages'), {
           name: profile?.displayName || user?.displayName || 'Abonné Sans Nom',
@@ -304,7 +304,7 @@ export default function Subscribe() {
       }
     } catch (error: any) {
       console.error('Subscription error:', error);
-      setStatus({ text: error.message || t('common.error_occurred') || 'Une erreur est survenue.', type: 'error' });
+      setStatus({ text: error.message || t('error_occurred') || 'Une erreur est survenue.', type: 'error' });
     } finally {
       setLoading(null);
     }
@@ -313,10 +313,10 @@ export default function Subscribe() {
   const plans = [
     {
       id: 'price_monthly_placeholder',
-      name: t('common.monthly'),
+      name: t('monthly'),
       price: '2.50',
       priceFCFA: '1 500',
-      period: t('common.per_month') || '/mois',
+      period: t('per_month') || '/mois',
       features: [
         t('unlimited_articles'),
         t('digital_magazine_included'),
@@ -328,10 +328,10 @@ export default function Subscribe() {
     },
     {
       id: 'price_yearly_placeholder',
-      name: t('common.yearly'),
+      name: t('yearly'),
       price: '25.00',
       priceFCFA: '15 000',
-      period: t('common.per_year') || '/an',
+      period: t('per_year') || '/an',
       features: [
         t('all_monthly_content'),
         t('print_magazine_delivered'),
@@ -348,9 +348,9 @@ export default function Subscribe() {
     <div className="pt-32 pb-20 container-custom min-h-[100dvh]">
       <div className="text-center max-w-2xl mx-auto mb-12">
         <BackButton className="mx-auto mb-8" />
-        <h1 className="text-5xl font-serif mb-6">{t('join_community') || t('common.join_community')}</h1>
+        <h1 className="text-5xl font-serif mb-6">{t('join_community') || t('join_community')}</h1>
         <p className="text-gray-600">
-          {t('common.support_media')}
+          {t('support_media')}
         </p>
       </div>
 
@@ -365,7 +365,7 @@ export default function Subscribe() {
             >
               {plan.popular && (
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-burgundy text-white px-6 py-1 text-[10px] uppercase tracking-[0.2em] font-bold">
-                  {t('common.most_popular')}
+                  {t('most_popular')}
                 </div>
               )}
               
@@ -392,7 +392,7 @@ export default function Subscribe() {
                 onClick={() => setSelectedPlan(plan)}
                 className={`${plan.buttonClass} w-full py-4`}
               >
-                {t('common.choose_plan')}
+                {t('choose_plan')}
               </button>
             </div>
           ))}
@@ -403,7 +403,7 @@ export default function Subscribe() {
             onClick={() => { setSelectedPlan(null); setPaymentMethod(null); }}
             className="mb-8 text-xs uppercase tracking-widest font-bold text-gray-400 hover:text-gold flex items-center gap-2"
           >
-            ← {t('common.back_to_plans') || 'Retour aux offres'}
+            ← {t('back_to_plans') || 'Retour aux offres'}
           </button>
 
           <div className="bg-white border border-gray-100 shadow-2xl p-12">
@@ -625,7 +625,7 @@ export default function Subscribe() {
                 {loading ? (
                   <>
                     <Loader2 className="animate-spin" size={20} />
-                    {t('common.processing') || 'Traitement...'}
+                    {t('processing') || 'Traitement...'}
                   </>
                 ) : (
                   <>
