@@ -4,6 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
+import { magazineRoutes } from "./server-magazines";
 import { paymentRoutes } from "./server-payments";
 import { isTeamMember, renderPage, sitemap } from "./server-seo";
 
@@ -47,6 +48,7 @@ async function startServer() {
   });
 
   paymentRoutes(app);
+  magazineRoutes(app);
 
   // Health check
   app.get("/api/health", (req, res) => {

@@ -18,6 +18,7 @@ import ImageUploader from '../components/admin/ImageUploader';
 import FileUploader from '../components/admin/FileUploader';
 import { PaymentHistory } from '../components/PaymentHistory';
 import { addMonths, isSubscriber } from '../lib/access';
+import { SealedPdf } from '../components/admin/SealedPdf';
 import { PartnersManager } from '../components/admin/PartnersManager';
 import { SocialLinksForm } from '../components/SocialLinks';
 import { DEFAULT_COVER } from '../lib/photos';
@@ -3274,12 +3275,10 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                  <FileUploader 
-                    label={t('dashboard_pdf_file')} 
-                    accept=".pdf" 
-                    currentUrl={magazineData.pdfUrl}
-                    onUploadSuccess={(url) => setMagazineData(prev => ({ ...prev, pdfUrl: url }))} 
-                  />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-3">{t('dashboard_pdf_file')}</p>
+                    <SealedPdf value={magazineData.pdfUrl} onSealed={value => setMagazineData(prev => ({ ...prev, pdfUrl: value }))} />
+                  </div>
                   <ImageUploader 
                     label={t('dashboard_cover')} 
                     currentUrl={magazineData.coverImage}
@@ -3319,15 +3318,10 @@ export default function Dashboard() {
                           <td className="p-4 font-medium">{magazine.title}</td>
                           <td className="p-4">{magazine.issueDate}</td>
                           <td className="p-4 flex gap-2 items-center">
-                            <a 
-                              href={magazine.pdfUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="p-2 hover:text-gold transition-colors"
-                              title="Voir le PDF"
-                            >
-                              <ExternalLink size={14} />
-                            </a>
+                            <SealedPdf replace value={magazine.pdfUrl} onSealed={async value => {
+                              await updateDoc(doc(db, 'magazines', magazine.id), { pdfUrl: value });
+                              showStatus('Le PDF est remplacé et protégé.');
+                            }} />
                             <button 
                               onClick={() => handleDeleteItem('magazines', magazine.id)}
                               className="p-2 hover:text-red-500 transition-colors"

@@ -30,3 +30,6 @@ export const addMonths = (from: Date, months: number) => {
   d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
   return d;
 };
+
+/** Début des adresses de PDF chiffrées par le serveur. */
+export const SEALED = 'scelle:';

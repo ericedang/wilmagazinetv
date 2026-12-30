@@ -18,3 +18,9 @@ Le serveur fixe le prix, contrôle le paiement auprès du prestataire et ouvre l
 `PAYMENT_SECRET` (facultatif) signe les bons de commande ; sans lui, la signature vient des autres clés. `PAIEMENT_ESSAI=1` accepte la clé d'essai : jamais sur le site public.
 
 Si le journal affiche « PAIEMENT REÇU, ACCÈS NON OUVERT », la référence qui suit permet d'ouvrir l'accès à la main (tableau de bord > Utilisateurs).
+
+## PDF des numéros payants
+
+L'adresse du PDF est chiffrée dans la base ; le serveur vérifie l'achat puis envoie les pages une par une. Un PDF se dépose ou se remplace dans le tableau de bord (Magazines), jamais par la médiathèque, qui est publique.
+
+La clé vient de `PDF_SECRET` ou, à défaut, de `MMGATE_PARTNER_TOKEN`. Avant de retirer MMGate : régler `PDF_SECRET`, puis remplacer chaque PDF une fois. Sinon les numéros ne s'ouvrent plus.

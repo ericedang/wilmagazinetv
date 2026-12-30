@@ -8,6 +8,8 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import { hasPremium, toAmount } from '../lib/access';
+import { readByServer } from '../lib/magazine-file';
+import { ProtectedPages } from './ProtectedPages';
 import { PaymentBox } from './PaymentBox';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -64,17 +66,7 @@ const MagazineViewer: React.FC<MagazineViewerProps> = ({ pdfUrl, title, magazine
 
   const drivePreviewUrl = getGoogleDrivePreviewUrl(pdfUrl);
 
-  const isCloudinaryPdf = pdfUrl.includes('cloudinary.com') && pdfUrl.toLowerCase().endsWith('.pdf');
-  const [cloudPage, setCloudPage] = useState<number>(1);
-  const [maxCloudPage, setMaxCloudPage] = useState<number | null>(null);
-  const [cloudImgLoading, setCloudImgLoading] = useState(true);
-
-  const getCloudinaryPageUrl = (url: string, page: number) => {
-    const parts = url.split('/upload/');
-    if (parts.length !== 2) return url;
-    const suffix = parts[1].replace(/\.pdf$/i, '.jpg');
-    return `${parts[0]}/upload/pg_${page}/${suffix}`;
-  };
+  const protectedPdf = !!magazineId && readByServer(pdfUrl);
 
   const amountToPay = toAmount(price);
 
@@ -93,7 +85,7 @@ const MagazineViewer: React.FC<MagazineViewerProps> = ({ pdfUrl, title, magazine
           <h2 className="text-white font-serif text-xl">{title}</h2>
         </div>
         <div className="flex items-center gap-6">
-          {displayMagazine && !isCloudinaryPdf && (
+          {displayMagazine && !protectedPdf && (
             <button 
               onClick={handleDownload}
               className="flex items-center gap-2 text-gold text-xs uppercase tracking-widest font-bold hover:text-white transition-colors"
@@ -119,52 +111,8 @@ const MagazineViewer: React.FC<MagazineViewerProps> = ({ pdfUrl, title, magazine
               title={title}
               allow="autoplay"
             />
-          ) : isCloudinaryPdf ? (
-            <div className="h-full w-full flex flex-col overflow-hidden">
-               <div className="flex-grow overflow-y-auto w-full flex justify-center p-4 custom-scrollbar relative">
-                 {cloudImgLoading && (
-                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-gold z-10 bg-gray-900/50 backdrop-blur-sm">
-                     <Loader2 className="animate-spin" size={48} />
-                   </div>
-                 )}
-                 <img 
-                   src={getCloudinaryPageUrl(pdfUrl, cloudPage)} 
-                   className="shadow-2xl shadow-black max-w-full h-auto object-contain"
-                   style={{ width: Math.min(window.innerWidth * 0.9, 1000) }}
-                   onLoad={() => setCloudImgLoading(false)}
-                   onError={() => {
-                     setCloudImgLoading(false);
-                     if (cloudPage > 1) {
-                        setMaxCloudPage(cloudPage - 1);
-                        setCloudPage(cloudPage - 1);
-                     } else {
-                        setIsPdfError(true);
-                     }
-                   }}
-                   alt={`Page ${cloudPage}`}
-                   referrerPolicy="no-referrer"
-                 />
-               </div>
-               <div className="h-20 bg-black-rich border-t border-white/5 flex items-center justify-between px-4 md:px-8 w-full flex-shrink-0">
-                  <button 
-                    onClick={() => { setCloudImgLoading(true); setCloudPage(prev => Math.max(prev - 1, 1)); }}
-                    disabled={cloudPage <= 1}
-                    className="p-3 text-white disabled:text-gray-700 hover:text-gold transition-colors flex items-center gap-2"
-                  >
-                    <ChevronLeft /> Précédent
-                  </button>
-                  <div className="text-gray-400 text-sm font-mono bg-black/50 px-6 py-2 rounded-full border border-white/10">
-                    <span className="text-white font-bold">{cloudPage}</span> {maxCloudPage ? ` / ${maxCloudPage}` : ''}
-                  </div>
-                  <button 
-                    onClick={() => { setCloudImgLoading(true); setCloudPage(prev => prev + 1); }}
-                    disabled={maxCloudPage !== null && cloudPage >= maxCloudPage}
-                    className="p-3 text-white disabled:text-gray-700 hover:text-gold transition-colors flex items-center gap-2"
-                  >
-                    Suivant <ChevronRight />
-                  </button>
-                </div>
-            </div>
+          ) : protectedPdf ? (
+            <ProtectedPages id={magazineId!} title={title} />
           ) : isPdfError ? (
             <div className="flex flex-col items-center justify-center h-full w-full p-8 text-center text-white max-w-lg">
               <AlertCircle size={64} className="text-gold mb-6" />

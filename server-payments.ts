@@ -35,7 +35,7 @@ export const readOrder = (token: unknown): Order => {
 };
 
 // --- Qui achète, et quoi ---
-async function whoIs(req: Request): Promise<{ uid: string; email: string; token: string } | null> {
+export async function whoIs(req: Request): Promise<{ uid: string; email: string; token: string } | null> {
   const token = req.headers.authorization?.replace(/^Bearer /, "");
   if (!token) return null;
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseConfig.apiKey}`, {
