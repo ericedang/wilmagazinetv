@@ -7,6 +7,7 @@ export interface Edition {
   number: number;
   id?: string;
   pdfUrl?: string;
+  loading?: boolean;
   price?: string;
   title: string;
   date: Text;

@@ -8,8 +8,8 @@ import { photo } from '../lib/photos';
 import { toLang } from '../lib/content';
 
 export const useEditions = () => {
-  const { data } = useFirestoreCollection<any>('magazines');
-  return React.useMemo(() => allEditions(data), [data]);
+  const { data, loading } = useFirestoreCollection<any>('magazines');
+  return React.useMemo(() => allEditions(data).map(e => ({ ...e, loading })), [data, loading]);
 };
 
 /** Une édition en pleine largeur : couverture, sujets et lecture. La plus récente est sur fond sombre. */
@@ -17,7 +17,10 @@ export const EditionBand: React.FC<{ edition: Edition; latest: boolean; onRead?:
   const { t, i18n } = useTranslation();
   const lang = toLang(i18n.language);
   const Title = onRead ? 'h2' : 'h3';
-  const action = !edition.pdfUrl
+  // Pendant le chargement, le bouton mène à la page du magazine : on n'annonce pas « bientôt » un numéro déjà en vente.
+  const action = edition.loading && !edition.pdfUrl
+    ? <Link to="/magazine" className="btn-premium gap-2"><BookOpen size={16} /> {t('read_issue')}</Link>
+    : !edition.pdfUrl
     ? <span className="inline-flex items-center px-8 py-3 border border-current text-xs uppercase tracking-widest opacity-70">{t('issue_coming')}</span>
     : onRead
       ? <button onClick={() => onRead(edition)} className="btn-premium gap-2"><BookOpen size={16} /> {t('read_issue')}</button>
