@@ -36,6 +36,11 @@ export const PAGES: Record<string, Record<Lang, Meta>> = {
     en: { title: 'Event photo gallery | WIL Magazine Cameroon', description: 'Relive the events of Women Impact Level and WIL Magazine in Cameroon in pictures.' },
     es: { title: 'Galería de fotos de los eventos | WIL Magazine Camerún', description: 'Reviva en imágenes los eventos de Women Impact Level y WIL Magazine en Camerún.' },
   },
+  '/partenaires': {
+    fr: { title: 'Nos partenaires et annonceurs | WIL Magazine Cameroun', description: 'Banque, assurance, beauté, événementiel, formation : découvrez les partenaires de WIL Magazine, leurs offres et leurs coordonnées.' },
+    en: { title: 'Our partners and advertisers | WIL Magazine Cameroon', description: 'Banking, insurance, beauty, events, training: discover the partners of WIL Magazine, their offers and contact details.' },
+    es: { title: 'Nuestros socios y anunciantes | WIL Magazine Camerún', description: 'Banca, seguros, belleza, eventos, formación: descubra a los socios de WIL Magazine, sus ofertas y sus datos de contacto.' },
+  },
   '/subscribe': {
     fr: { title: "S'abonner à WIL Magazine : 1 500 FCFA par mois", description: 'Abonnez-vous à WIL Magazine dès 1 500 FCFA par mois ou 15 000 FCFA par an : articles réservés, magazine numérique et vidéos.' },
     en: { title: 'Subscribe to WIL Magazine: 1,500 FCFA per month', description: 'Subscribe to WIL Magazine from 1,500 FCFA per month or 15,000 FCFA per year: members-only articles, digital magazine and videos.' },

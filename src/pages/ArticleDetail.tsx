@@ -15,6 +15,7 @@ import { useSeo } from '../components/Seo';
 import { shorten, withLang } from '../lib/seo';
 import { articleIdFromParam, articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, toLang } from '../lib/content';
 import { ARTICLES_002 } from '../lib/articles-002';
+import { PartnerAdSlot } from '../components/Partners';
 import { SocialLinks } from '../components/SocialLinks';
 import BackButton from '../components/BackButton';
 
@@ -464,6 +465,8 @@ export default function ArticleDetail() {
             <SocialLinks className="mt-8 text-burgundy justify-center" />
           </div>
         )}
+
+        {!isPremiumRestriction && <PartnerAdSlot seed={article.id} />}
 
         {/* Comment Section (only for premium to encourage subscribing, or for everybody?) */}
         {!isPremiumRestriction && <CommentSection targetId={article.id} />}

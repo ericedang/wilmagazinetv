@@ -6,6 +6,7 @@ import firebaseConfig from "./firebase-applet-config.json" with { type: "json" }
 import { articleIdFromParam, articleImage, articlePath, categoryLabel, displayDate, isPastEvent, isPlaceholderVideo, parseDate, publishedAt, toLang, type Lang } from "./src/lib/content";
 import { withIssueArticles } from "./src/lib/articles-002";
 import { allEditions } from "./src/lib/editions";
+import { visiblePartners } from "./src/lib/partners";
 import { NOT_FOUND, PAGES, SITE_NAME, SITE_URL, shorten, withLang } from "./src/lib/seo";
 
 const DOCS = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`;
@@ -43,6 +44,21 @@ async function list(name: string): Promise<any[]> {
   }
 }
 
+/** Un réglage du tableau de bord ; absent ou injoignable, la page garde ses contenus d'origine. */
+async function setting(id: string): Promise<any> {
+  const key = `settings/${id}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.items[0];
+  try {
+    const res = await fetch(`${DOCS}/settings/${id}?key=${firebaseConfig.apiKey}`, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+    const fields = res.ok ? (await res.json()).fields || {} : {};
+    const value = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decode(v)]));
+    cache.set(key, { at: Date.now(), items: [value] });
+    return value;
+  } catch { return hit?.items[0] || {}; }
+}
+
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const json = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
 const abs = (url: string) => (url.startsWith("/") ? SITE_URL + url : url);
@@ -50,9 +66,9 @@ const loc = (item: any, field: string, lang: Lang) => (lang !== "fr" && item[`${
 const publicArticles = async () => withIssueArticles(await list("articles")).filter(a => !a.isHidden && a.title);
 
 const NAV: Record<Lang, [string, string][]> = {
-  fr: [["/magazine", "Magazine"], ["/tv", "WIL TV"], ["/articles", "Articles"], ["/events", "Événements"], ["/galeries", "Galeries"], ["/subscribe", "S'abonner"]],
-  en: [["/magazine", "Magazine"], ["/tv", "WIL TV"], ["/articles", "Articles"], ["/events", "Events"], ["/galeries", "Gallery"], ["/subscribe", "Subscribe"]],
-  es: [["/magazine", "Revista"], ["/tv", "WIL TV"], ["/articles", "Artículos"], ["/events", "Eventos"], ["/galeries", "Galería"], ["/subscribe", "Suscribirse"]],
+  fr: [["/magazine", "Magazine"], ["/tv", "WIL TV"], ["/articles", "Articles"], ["/events", "Événements"], ["/galeries", "Galeries"], ["/partenaires", "Partenaires"], ["/subscribe", "S'abonner"]],
+  en: [["/magazine", "Magazine"], ["/tv", "WIL TV"], ["/articles", "Articles"], ["/events", "Events"], ["/galeries", "Gallery"], ["/partenaires", "Partners"], ["/subscribe", "Subscribe"]],
+  es: [["/magazine", "Revista"], ["/tv", "WIL TV"], ["/articles", "Artículos"], ["/events", "Eventos"], ["/galeries", "Galería"], ["/partenaires", "Socios"], ["/subscribe", "Suscribirse"]],
 };
 
 const publisher = {
@@ -139,6 +155,8 @@ async function build(pathname: string, lang: Lang): Promise<Page | { redirect: s
       });
     }
   }
+  if (pathname === "/partenaires") for (const p of visiblePartners(await setting("partenaires")))
+    page.body += `<section><h2>${esc(p.name)}</h2><p>${esc(p.sector)}</p><p>${esc(p.text)}</p>${p.ads.map(a => `<img src="${esc(a.src)}" alt="${esc(`Publicité : ${p.name}`)}">`).join("")}<p>${esc([...(p.phones || []), p.whatsapp, p.email, p.address].filter(Boolean).join(" · "))}</p></section>`;
   if (pathname === "/tv") for (const v of (await safe("videos")).filter(v => !isPlaceholderVideo(v)))
     page.body += `<section><h2>${esc(loc(v, "title", lang))}</h2><p>${esc(loc(v, "description", lang))}</p></section>`;
   if (pathname === "/magazine" || pathname === "/") {

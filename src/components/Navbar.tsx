@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Search, User, PlayCircle, BookOpen, Crown, Mail as MailIcon, Image as ImageIcon } from 'lucide-react';
+import { Menu, X, Search, User, PlayCircle, BookOpen, Crown, Mail as MailIcon, Image as ImageIcon, Handshake } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
@@ -30,6 +30,7 @@ export default function Navbar() {
     { name: t('articles'), path: '/articles', icon: <Search className="w-4 h-4" /> },
     { name: t('events'), path: '/events', icon: <Crown className="w-4 h-4" /> },
     { name: t('galeries'), path: '/galeries', icon: <ImageIcon className="w-4 h-4" /> },
+    { name: t('partners'), path: '/partenaires', icon: <Handshake className="w-4 h-4" /> },
     { name: t('contact'), path: '/#contact', icon: <MailIcon className="w-4 h-4" /> },
   ];
 
@@ -81,7 +82,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center space-x-4 xl:space-x-8">
+          <div className="hidden lg:flex items-center space-x-3 xl:space-x-5 2xl:space-x-8">
             {navLinks.map((link) => {
               const isActive = location.pathname === link.path;
               return (
@@ -89,7 +90,7 @@ export default function Navbar() {
                 <Link
                   to={link.path}
                   className={cn(
-                    "text-[11px] xl:text-xs uppercase tracking-wider xl:tracking-widest font-medium transition-colors flex items-center gap-1 pb-1 relative",
+                    "text-[11px] 2xl:text-xs uppercase tracking-normal xl:tracking-wider 2xl:tracking-widest font-medium transition-colors flex items-center gap-1 pb-1 relative",
                     forceScrolledStyle ? "text-black-rich hover:text-burgundy" : "text-white hover:text-gold",
                     isActive && (forceScrolledStyle ? "text-burgundy" : "text-gold")
                   )}

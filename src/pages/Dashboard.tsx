@@ -16,6 +16,7 @@ import ReactMarkdown from 'react-markdown';
 import PageBuilder from '../components/sections/PageBuilder';
 import ImageUploader from '../components/admin/ImageUploader';
 import FileUploader from '../components/admin/FileUploader';
+import { PartnersManager } from '../components/admin/PartnersManager';
 import { SocialLinksForm } from '../components/SocialLinks';
 import { DEFAULT_COVER } from '../lib/photos';
 import RichTextEditor from '../components/admin/RichTextEditor';
@@ -1934,6 +1935,8 @@ export default function Dashboard() {
                   </div>
                   <button className="btn-gold px-8 py-3">{t('dashboard_save_settings')}</button>
                 </div>
+
+                <PartnersManager onSaved={showStatus} />
 
                 <SocialLinksForm onSaved={showStatus} />
 

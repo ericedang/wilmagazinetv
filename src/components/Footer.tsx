@@ -53,6 +53,7 @@ export default function Footer() {
               <li><Link to="/magazine" className="hover:text-white transition-colors">{t('archives')}</Link></li>
               <li><Link to="/subscribe" className="hover:text-white transition-colors">{t('subscribe')}</Link></li>
               <li><Link to="/articles" className="hover:text-white transition-colors">{t('articles')}</Link></li>
+              <li><Link to="/partenaires" className="hover:text-white transition-colors">{t('partners')}</Link></li>
             </ul>
           </div>
 

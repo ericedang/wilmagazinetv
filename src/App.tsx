@@ -19,6 +19,7 @@ const Events = lazy(() => import('./pages/Events'));
 const Subscribe = lazy(() => import('./pages/Subscribe'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ArticleDetail = lazy(() => import('./pages/ArticleDetail'));
+const Partenaires = lazy(() => import('./pages/Partenaires'));
 const Galeries = lazy(() => import('./pages/Galeries'));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean, error: any }> {
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="/articles/:id" element={<ArticleDetail />} />
               <Route path="/events" element={<Events />} />
               <Route path="/galeries" element={<Galeries />} />
+              <Route path="/partenaires" element={<Partenaires />} />
               <Route path="/subscribe" element={<Subscribe />} />
               <Route path="/dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
               <Route path="*" element={<NotFound />} />

@@ -10,6 +10,8 @@ import {
   ContactSection
 } from '../components/home/HomeSections';
 
+import { PartnersSection } from '../components/Partners';
+
 export default function Home() {
   const nativeSections = [
     { id: 'hero', orderIndex: 0, component: <Hero /> },
@@ -19,6 +21,7 @@ export default function Home() {
     { id: 'portrait', orderIndex: 40, component: <PortraitOfMonth /> },
     { id: 'events', orderIndex: 50, component: <EventsSection /> },
     { id: 'contact', orderIndex: 70, component: <ContactSection /> },
+    { id: 'partenaires', orderIndex: 80, component: <PartnersSection /> },
   ];
 
   return (
