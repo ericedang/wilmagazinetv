@@ -16,6 +16,8 @@ import ReactMarkdown from 'react-markdown';
 import PageBuilder from '../components/sections/PageBuilder';
 import ImageUploader from '../components/admin/ImageUploader';
 import FileUploader from '../components/admin/FileUploader';
+import { SocialLinksForm } from '../components/SocialLinks';
+import { DEFAULT_COVER } from '../lib/photos';
 import RichTextEditor from '../components/admin/RichTextEditor';
 import { arrayUnion, arrayRemove } from 'firebase/firestore';
 import { toast } from 'react-hot-toast';
@@ -558,8 +560,8 @@ export default function Dashboard() {
         4. Categorize content into: Leadership, Business, Inspiration, Society, Culture.
         5. Ensure the tone is sophisticated, professional, and tailored for an African audience.
         6. All output must be in FRENCH.
-        7. CRITICAL: EVERY article MUST have a cover image. Use a relevant placeholder like "https://picsum.photos/seed/keyword/1600/900" where 'keyword' is related to the article.
-        8. CRITICAL: EVERY article's 'content' MUST include at least one inline image using Markdown syntax (e.g., \`![description](https://picsum.photos/seed/another_keyword/800/400)\`) to illustrate the text.
+        7. Set "image" to an empty string: the team adds a photo from the magazine. Never invent an image address.
+        8. Do not include any image in "content".
         
         OUTPUT FORMAT:
         You MUST return a JSON object following this exact schema:
@@ -568,10 +570,10 @@ export default function Dashboard() {
             {
               "title": "Titre accrocheur",
               "summary": "Résumé court et percutant",
-              "content": "Corps de l'article développé (plusieurs paragraphes). DOIT inclure au moins une image en Markdown: ![alt](url)",
+              "content": "Corps de l'article développé (plusieurs paragraphes).",
               "category": "Leadership | Business | Inspiration | Society | Culture",
               "readTime": "X min",
-              "image": "URL d'image descriptive OBLIGATOIRE (ex: https://picsum.photos/seed/...)"
+              "image": ""
             }
           ],
           "quotes": [
@@ -928,7 +930,7 @@ export default function Dashboard() {
         await addDoc(collection(db, 'articles'), {
           ...data,
           excerpt: data.summary || data.excerpt || "",
-          image: data.image || `https://picsum.photos/seed/${encodeURIComponent(data.title || 'article')}/800/600`,
+          image: data.image || DEFAULT_COVER,
           author: "WIL Editorial AI",
           date: new Date().toLocaleDateString(t('date_locale') || 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
           createdAt: serverTimestamp()
@@ -979,7 +981,7 @@ export default function Dashboard() {
           await addDoc(collection(db, 'articles'), {
             ...article,
             excerpt: article.summary || article.excerpt || "",
-            image: article.image || `https://picsum.photos/seed/${encodeURIComponent(article.title || 'article')}/800/600`,
+            image: article.image || DEFAULT_COVER,
             author: "WIL Editorial AI",
             date: new Date().toLocaleDateString(t('date_locale') || 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
             createdAt: serverTimestamp()
@@ -1088,25 +1090,25 @@ export default function Dashboard() {
             {
               title: 'Mindset & Succès',
               description: 'Développez la psychologie des gagnants.',
-              image: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=800',
+              image: '/couverture-wil.png',
               link: '/articles?category=Mindset%20%26%20Succès'
             },
             {
               title: 'Foi & Leadership',
               description: 'Diriger avec des valeurs et une vision transcendante.',
-              image: 'https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&q=80&w=800',
+              image: '/couverture-wil.png',
               link: '/articles?category=Foi%20%26%20Leadership'
             },
             {
               title: 'Success Stories',
               description: 'Les récits inspirants des leaders du continent.',
-              image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=800',
+              image: '/couverture-wil.png',
               link: '/articles?category=Leadership'
             },
             {
               title: 'Transformation',
               description: 'Le voyage intérieur vers l\'excellence.',
-              image: 'https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=800',
+              image: '/couverture-wil.png',
               link: '/articles?category=Transformation%20Personnelle'
             }
           ]
@@ -1125,7 +1127,7 @@ export default function Dashboard() {
         content: {
           text: "Le véritable leadership consiste à ouvrir des portes là où d'autres ne voient que des murs. C'est un horizon de justice.",
           author: "Lucie S. MATSOUAKA",
-          image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200"
+          image: "/couverture-wil.png"
         },
         order_index: 15,
         is_active: true,
@@ -1170,12 +1172,12 @@ export default function Dashboard() {
         title: 'Instants Women Impact',
         content: {
           items: [
-            'https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=800',
-            'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=800',
-            'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&q=80&w=800',
-            'https://images.unsplash.com/photo-1544027993-37dbfe43562a?auto=format&fit=crop&q=80&w=800',
-            'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&q=80&w=800',
-            'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80&w=1200'
+            '/couverture-wil.png',
+            '/couverture-wil.png',
+            '/couverture-wil.png',
+            '/couverture-wil.png',
+            '/couverture-wil.png',
+            '/couverture-wil.png'
           ]
         },
         order_index: 55,
@@ -1210,7 +1212,7 @@ export default function Dashboard() {
             text: "Lorsque tu réussiras, personne ne se souviendra que tu as souffert. Le chemin est souvent invisible, mais essentiel.",
             highlight_person: "Bovane",
             category: "Success Stories",
-            image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200"
+            image: "/couverture-wil.png"
           },
           order_index: 6,
           is_active: true,
@@ -1241,7 +1243,7 @@ export default function Dashboard() {
             label: "EXCLUSIF",
             description: "Découvrez les parcours inspirants de leaders africains qui transforment le continent par leur vision et leur foi.",
             style: "cinematic",
-            thumbnail: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80&w=1200"
+            thumbnail: "/couverture-wil.png"
           },
           order_index: 2,
           is_active: true,
@@ -1878,6 +1880,8 @@ export default function Dashboard() {
                   </div>
                   <button className="btn-gold px-8 py-3">{t('dashboard_save_settings')}</button>
                 </div>
+
+                <SocialLinksForm onSaved={showStatus} />
 
                 {/* Magazine Editorial Settings */}
                 <div className="bg-white p-8 border border-gray-100 shadow-sm space-y-6">
@@ -3303,7 +3307,7 @@ export default function Dashboard() {
                 {events.map((event) => (
                   <div key={event.id} className="bg-white border border-gray-100 p-4 shadow-sm group">
                     <div className="aspect-[4/3] bg-gray-100 mb-4 overflow-hidden relative">
-                      <img src={event.image || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80'} className="w-full h-full object-cover" alt={event.title} referrerPolicy="no-referrer" />
+                      <img src={event.image || '/couverture-wil.png'} className="w-full h-full object-cover" alt={event.title} referrerPolicy="no-referrer" />
                       <div className="absolute top-2 left-2 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-burgundy shadow-sm">
                         {event.date}
                       </div>
@@ -3452,12 +3456,12 @@ export default function Dashboard() {
                         <div className="flex items-center gap-4">
                           <div className="w-20 h-20 bg-gray-100 rounded-sm overflow-hidden">
                             <img 
-                              src={article ? (article.image || `https://picsum.photos/seed/${article.id}/800/600`) : (video.thumbnail || `https://picsum.photos/seed/${video.id}/800/600`)} 
+                              src={article ? (article.image || DEFAULT_COVER) : (video.thumbnail || DEFAULT_COVER)} 
                               alt={item.title} 
                               className="w-full h-full object-cover" 
                               referrerPolicy="no-referrer"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${favId}/800/600`;
+                                (e.target as HTMLImageElement).src = DEFAULT_COVER;
                               }}
                             />
                           </div>
@@ -3625,7 +3629,7 @@ export default function Dashboard() {
                       <div className="flex items-center gap-6">
                         <div className="w-24 h-16 bg-gray-200 overflow-hidden">
                           <img 
-                            src={`https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200&sig=${i}`} 
+                            src={DEFAULT_COVER} 
                             alt={t('dashboard_article')} 
                             className="w-full h-full object-cover"
                           />

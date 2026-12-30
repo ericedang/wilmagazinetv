@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CustomSection } from '../../types';
 import { motion } from 'motion/react';
 import { Check, Star, Users, ArrowRight, ShieldCheck, Search, User, Play, Sparkles } from 'lucide-react';
+import { photo } from '../../lib/photos';
 import { cn } from '../../lib/utils';
 
 const IconMap: Record<string, any> = {
@@ -72,12 +73,12 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
 
   const renderEditableImage = (path: string, initialValue: string, className?: string) => {
     if (!isEditing) {
-      return <img src={initialValue} className={className} alt="Section content" referrerPolicy="no-referrer" />;
+      return <img src={photo(initialValue, 1000)} className={className} alt="Section content" referrerPolicy="no-referrer" />;
     }
 
     return (
       <div className="relative group/edit-img">
-        <img src={initialValue} className={className} alt="Section content" referrerPolicy="no-referrer" />
+        <img src={photo(initialValue, 1000)} className={className} alt="Section content" referrerPolicy="no-referrer" />
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/edit-img:opacity-100 transition-opacity flex items-center justify-center">
           <div className="text-center">
             <Sparkles className="text-gold mx-auto mb-2" />
@@ -113,7 +114,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
           <div className={`grid grid-cols-1 md:grid-cols-${content.columns || 3} gap-8`}>
             {content.items?.map((item: any, idx: number) => (
               <div key={idx} className="bg-white p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all">
-                {item.image && renderEditableImage(`items.${idx}.image`, item.image, "w-full h-48 object-cover mb-6")}
+                {item.image && renderEditableImage(`items.${idx}.image`, item.image, "w-full h-56 object-cover object-[50%_20%] mb-6")}
                 {renderEditableText(`items.${idx}.title`, item.title, "text-xl font-serif mb-4", 'h3')}
                 {renderEditableText(`items.${idx}.description`, item.description, "text-gray-600 text-sm mb-6", 'p')}
                 {item.link && (
@@ -162,7 +163,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
                 <Star className="text-gold mb-6" size={20} fill="currentColor" />
                 <p className="text-gray-600 italic mb-8">"{item.text}"</p>
                 <div className="flex items-center gap-4">
-                  {item.photo && <img src={item.photo} alt={item.name} className="w-12 h-12 rounded-full object-cover" />}
+                  {item.photo && <img src={photo(item.photo, 300)} alt={item.name} className="w-12 h-12 rounded-full object-cover" />}
                   <div>
                     <div className="font-bold text-sm">{item.name}</div>
                     <div className="text-[10px] text-gold uppercase tracking-widest">{item.role}</div>
@@ -184,7 +185,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
                 {content.buttonText && <button className="btn-premium mt-8">{content.buttonText}</button>}
              </div>
              <div className={content.reverse ? 'md:order-1' : ''}>
-                <img src={content.image} alt={title} className="w-full shadow-2xl" />
+                <img src={photo(content.image, 1200)} alt={title} className="w-full shadow-2xl" />
              </div>
           </div>
         </section>
@@ -211,7 +212,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
           content.background === 'luxury-dark-gradient' ? "bg-gradient-to-br from-black-rich via-burgundy/20 to-black" : "bg-black-rich"
         )}>
           <div className="absolute inset-0 opacity-20">
-            <img src={content.image || "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200"} className="w-full h-full object-cover grayscale" alt="Background" />
+            <img src={photo(content.image, 1400)} className="w-full h-full object-cover grayscale" alt="Background" />
           </div>
           <div className="container-custom relative z-10 text-center">
             <motion.div
@@ -241,7 +242,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
               <div className="relative">
                 <div className="absolute -top-10 -left-10 w-40 h-40 bg-gold/10 rounded-full blur-3xl" />
                 <img 
-                  src={content.image || "https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=1200"} 
+                  src={photo(content.image, 1400)} 
                   alt={content.headline} 
                   className="relative z-10 w-full aspect-[4/5] object-cover shadow-2xl"
                 />
@@ -307,7 +308,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
               <div className="w-full md:w-1/2 relative group">
                 <div className="aspect-video overflow-hidden relative rounded-sm shadow-2xl border border-white/10">
                   <img 
-                    src={content.thumbnail || "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80&w=1200"} 
+                    src={photo(content.thumbnail, 1400)} 
                     className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" 
                     alt="Featured Video" 
                   />
@@ -365,7 +366,7 @@ export default function DynamicSection({ section, isEditing, onUpdate, selectedI
                     idx === 0 && "md:col-span-2 md:row-span-2 aspect-auto"
                   )}
                 >
-                  <img src={img} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Gallery" />
+                  <img src={photo(img, idx === 0 ? 1200 : 700)} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 object-[50%_25%]" alt="" />
                   <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </motion.div>
               ))}

@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
 import firebaseConfig from "./firebase-applet-config.json" with { type: "json" };
 import { articleIdFromParam, articleImage, articlePath, categoryLabel, displayDate, isPastEvent, isPlaceholderVideo, parseDate, publishedAt, toLang, type Lang } from "./src/lib/content";
+import { withIssueArticles } from "./src/lib/articles-002";
+import { allEditions } from "./src/lib/editions";
 import { NOT_FOUND, PAGES, SITE_NAME, SITE_URL, shorten, withLang } from "./src/lib/seo";
 
 const DOCS = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`;
@@ -45,7 +47,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.char
 const json = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
 const abs = (url: string) => (url.startsWith("/") ? SITE_URL + url : url);
 const loc = (item: any, field: string, lang: Lang) => (lang !== "fr" && item[`${field}_${lang}`]) || item[field] || "";
-const publicArticles = async () => (await list("articles")).filter(a => !a.isHidden && a.title);
+const publicArticles = async () => withIssueArticles(await list("articles")).filter(a => !a.isHidden && a.title);
 
 const NAV: Record<Lang, [string, string][]> = {
   fr: [["/magazine", "Magazine"], ["/tv", "WIL TV"], ["/articles", "Articles"], ["/events", "Événements"], ["/galeries", "Galeries"], ["/subscribe", "S'abonner"]],
@@ -93,7 +95,7 @@ async function build(pathname: string, lang: Lang): Promise<Page | { redirect: s
     const date = publishedAt(article);
     return {
       status: 200, title: `${title} | WIL Magazine`, description, path, image, type: "article", langs,
-      body: `<article><h1>${esc(title)}</h1><p>${esc(categoryLabel(article.category, l))} · ${esc(displayDate(article, l))}</p><img src="${esc(image)}" alt="${esc(title)}">${renderToStaticMarkup(React.createElement(ReactMarkdown, null, content))}</article>`,
+      body: `<article><h1>${esc(title)}</h1><p>${esc(categoryLabel(article.category, l))} · ${esc(displayDate(article, l))}</p><img src="${esc(image)}" alt="${esc(title)}">${renderToStaticMarkup(React.createElement(ReactMarkdown, { components: { img: (p: any) => React.createElement("img", { src: articleImage(p.src, 1200), alt: p.alt || "" }) } } as any, content))}</article>`,
       ld: [
         {
           "@type": "Article", headline: title.slice(0, 110), description, image: [abs(image)], inLanguage: l,
@@ -121,7 +123,7 @@ async function build(pathname: string, lang: Lang): Promise<Page | { redirect: s
   const safe = async (name: string) => list(name).catch(() => [] as any[]);
 
   if (pathname === "/" || pathname === "/articles") {
-    page.body += articleList((await safe("articles")).filter(a => !a.isHidden && a.title), lang);
+    page.body += articleList(withIssueArticles(await safe("articles")).filter(a => !a.isHidden && a.title), lang);
     if (pathname === "/") page.ld!.push({ "@type": "WebSite", name: SITE_NAME, alternateName: "WIL Magazine", url: SITE_URL, inLanguage: ["fr", "en", "es"], publisher: { "@id": `${SITE_URL}/#editeur` } });
   }
   if (pathname === "/events") {
@@ -130,7 +132,7 @@ async function build(pathname: string, lang: Lang): Promise<Page | { redirect: s
       page.body += `<section><h2>${esc(loc(e, "title", lang))}</h2><p>${esc(loc(e, "date", lang))} · ${esc(loc(e, "location", lang))}</p><p>${esc(loc(e, "description", lang))}</p></section>`;
       const d = parseDate(e.date);
       if (d && !past) page.ld!.push({
-        "@type": "Event", name: loc(e, "title", lang), description: loc(e, "description", lang), image: e.image,
+        "@type": "Event", name: loc(e, "title", lang), description: loc(e, "description", lang), image: abs(articleImage(e.image, 1200)),
         startDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
         eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
         location: { "@type": "Place", name: e.location, address: e.location }, organizer: { "@id": `${SITE_URL}/#editeur` },
@@ -139,8 +141,12 @@ async function build(pathname: string, lang: Lang): Promise<Page | { redirect: s
   }
   if (pathname === "/tv") for (const v of (await safe("videos")).filter(v => !isPlaceholderVideo(v)))
     page.body += `<section><h2>${esc(loc(v, "title", lang))}</h2><p>${esc(loc(v, "description", lang))}</p></section>`;
-  if (pathname === "/magazine") for (const m of await safe("magazines"))
-    page.body += `<section><h2>${esc(loc(m, "title", lang))}</h2><p>${esc(loc(m, "issueDate", lang))}</p><p>${esc(loc(m, "description", lang))}</p></section>`;
+  if (pathname === "/magazine" || pathname === "/") {
+    const editions = allEditions(await safe("magazines"));
+    page.image = editions[0].cover;
+    for (const e of editions)
+      page.body += `<section><h2>${esc(`${e.title} – ${e.headline[lang]}`)}</h2><img src="${esc(e.cover)}" alt="${esc(e.title)}"><p>${esc(e.date[lang])}</p><p>${esc(e.intro[lang])}</p></section>`;
+  }
   return page;
 }
 

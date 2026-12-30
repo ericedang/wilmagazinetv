@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { useFlutterwave, closePaymentModal } from 'flutterwave-react-v3';
 import { db, doc, updateDoc, serverTimestamp, collection, addDoc } from '../firebase';
+import { SITE_URL } from '../lib/seo';
 import BackButton from '../components/BackButton';
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '');
@@ -42,7 +43,7 @@ export default function Subscribe() {
       title: paymentMethod === 'card' ? t('card_payment') :
              paymentMethod === 'bank_transfer' ? t('bank_transfer_payment') : t('subscription_title'),
       description: `${t('subscription')} ${selectedPlan?.name} - ${selectedPlan?.priceFCFA} FCFA`,
-      logo: 'https://picsum.photos/seed/womenimpact/200/200',
+      logo: `${SITE_URL}/couverture-wil.png`,
     },
   }), [selectedPlan, paymentMethod, user, profile, phoneNumber]);
 
@@ -646,7 +647,7 @@ export default function Subscribe() {
         <div className="flex items-center justify-center gap-8 opacity-30 grayscale hover:grayscale-0 transition-all duration-500">
           <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" alt="Stripe" className="h-4" referrerPolicy="no-referrer" />
           <div className="h-6 w-[1px] bg-gray-300" />
-          <img src="https://picsum.photos/seed/flutterwave/100/30" alt="Flutterwave" className="h-5 object-contain" referrerPolicy="no-referrer" />
+          <span className="text-sm font-bold">Flutterwave</span>
           <div className="h-6 w-[1px] bg-gray-300" />
           <div className="flex gap-2">
             <div className="w-8 h-5 bg-blue-800 rounded-sm" />

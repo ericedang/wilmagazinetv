@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SocialLinks } from './SocialLinks';
 import { addDoc, collection, db, serverTimestamp } from '../firebase';
 
 export default function Footer() {
@@ -41,7 +42,7 @@ export default function Footer() {
               Email: <a href="mailto:contact@womenimpactlevel.com" className="hover:text-gold transition-colors">contact@womenimpactlevel.com</a><br />
               Web: <Link to="/" className="hover:text-gold transition-colors">wilmagazinetv.com</Link>
             </p>
-            {/* Réseaux sociaux : à remettre avec les vraies adresses des pages. */}
+            <SocialLinks className="mt-6 text-gray-300" />
           </div>
 
           {/* Links Sections */}

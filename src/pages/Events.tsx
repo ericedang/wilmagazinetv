@@ -8,6 +8,7 @@ import ReservationModal from '../components/ReservationModal';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedField } from '../lib/i18n-utils';
 import { isPastEvent } from '../lib/content';
+import { photo } from '../lib/photos';
 import BackButton from '../components/BackButton';
 
 export default function Events() {
@@ -53,7 +54,7 @@ export default function Events() {
             <div className={`md:col-span-6 relative group ${idx % 2 !== 0 ? 'md:order-2' : ''}`}>
               <div className="aspect-[4/5] md:aspect-square overflow-hidden shadow-2xl">
                 <img 
-                  src={event.image} 
+                  src={photo(event.image, 1200)} 
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
                   alt={getLocalized(event, 'title')}
                   referrerPolicy="no-referrer"
@@ -113,7 +114,7 @@ export default function Events() {
       <section className="mt-40 bg-black-rich text-white p-20 text-center relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
           <img 
-            src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80&w=1200" 
+            src="/photos/atelier-panel.jpg" 
             className="w-full h-full object-cover"
             alt="Background"
           />

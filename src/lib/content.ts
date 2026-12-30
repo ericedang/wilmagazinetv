@@ -47,12 +47,7 @@ export const isPastEvent = (e: { date?: string }, now = new Date()) => {
 /** Lien d'exemple laissé par l'outil de création du site : ce n'est pas une émission de WIL TV. */
 export const isPlaceholderVideo = (v: { videoUrl?: string }) => !v.videoUrl || v.videoUrl.includes('dQw4w9WgXcQ');
 
-/** Photos tirées au hasard (picsum) : sans rapport avec l'article, elles sont remplacées par la couverture WIL. */
-export const DEFAULT_COVER = '/couverture-wil.png';
-export const articleImage = (url: string | undefined, width: number) => {
-  if (!url || url.includes('picsum.photos')) return DEFAULT_COVER;
-  return url.replace(/(res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, `$1f_auto,q_auto,c_limit,w_${width}/`);
-};
+export { DEFAULT_COVER, photo, photo as articleImage } from './photos';
 
 const CATEGORIES: Record<string, Record<Lang, string>> = {
   society: { fr: 'Société', en: 'Society', es: 'Sociedad' },
@@ -61,6 +56,7 @@ const CATEGORIES: Record<string, Record<Lang, string>> = {
   inspiration: { fr: 'Inspiration', en: 'Inspiration', es: 'Inspiración' },
   leadership: { fr: 'Leadership', en: 'Leadership', es: 'Liderazgo' },
   culture: { fr: 'Culture', en: 'Culture', es: 'Cultura' },
+  sport: { fr: 'Sport', en: 'Sport', es: 'Deporte' },
 };
 export const categoryLabel = (category: string | undefined, lang: Lang) =>
   CATEGORIES[(category || '').toLowerCase()]?.[lang] ?? category ?? '';

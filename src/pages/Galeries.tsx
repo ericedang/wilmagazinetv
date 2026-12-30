@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { photo } from '../lib/photos';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ZoomIn, Calendar, MapPin, Loader2 } from 'lucide-react';
@@ -113,7 +114,7 @@ export default function Galeries() {
                       onClick={() => setSelectedImage(img)}
                     >
                       <img
-                        src={img}
+                        src={photo(img, 900)}
                         alt={`${galerie.title} - Image ${imgIdx + 1}`}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         loading="lazy"

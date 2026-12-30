@@ -21,6 +21,13 @@ const rows: Record<string, Row> = {
   magazine_subtitle: ['Le monde au féminin', 'The world through women’s eyes', 'El mundo en femenino'],
   read_issue: ['Lire ce numéro', 'Read this issue', 'Leer este número'],
   download_pdf: [null, 'Download the PDF', 'Descargar el PDF'],
+  issue_coming: ['Bientôt en lecture', 'Available soon', 'Disponible pronto'],
+  on_the_cover: ['À la une', 'Latest issue', 'En portada'],
+  our_issues: ['Nos éditions', 'Our issues', 'Nuestras ediciones'],
+  discover_issue: ['Découvrir le numéro', 'Discover the issue', 'Descubrir el número'],
+  read_portrait: ['Lire le portrait', 'Read the portrait', 'Leer el retrato'],
+  share_on_whatsapp: ['Partager sur WhatsApp', 'Share on WhatsApp', 'Compartir en WhatsApp'],
+  ottou_quote: ["Aux femmes désireuses de s’engager en politique, je leur conseillerais de croire en leur potentiel et de faire preuve de détermination.", 'To women who want to enter politics, my advice is to believe in their potential and show determination.', 'A las mujeres que desean entrar en política les aconsejaría creer en su potencial y mostrar determinación.'],
   // Articles
   articles_subtitle: ['Portraits, analyses et parcours de femmes qui agissent', 'Portraits, analysis and journeys of women who act', 'Retratos, análisis y trayectorias de mujeres que actúan'],
   search_articles: ['Rechercher un article', 'Search articles', 'Buscar artículos'],

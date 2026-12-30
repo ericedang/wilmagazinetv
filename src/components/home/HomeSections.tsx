@@ -8,94 +8,50 @@ import { useTranslation } from 'react-i18next';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useLocalizedField } from '../../lib/i18n-utils';
-import { articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, isPastEvent, isPlaceholderVideo, parseDate, toLang } from '../../lib/content';
+import { EditionBand, useEditions } from '../Editions';
+import { useArticles } from '../../hooks/useArticles';
+import { id002 } from '../../lib/editions';
+import { articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, photo, isPastEvent, isPlaceholderVideo, parseDate, toLang } from '../../lib/content';
 
 export const Hero = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = toLang(i18n.language);
+  const latest = useEditions()[0];
+  const lead = latest.topics.find(topic => topic.articleId);
   return (
-    <section id="hero" className="relative h-[100dvh] w-full flex items-center justify-center overflow-hidden">
-      <div className="absolute inset-0 bg-black/40 z-10" />
-      <img 
-        src="https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=70&w=1600" 
-        alt="" 
-        fetchPriority="high"
-        className="absolute inset-0 w-full h-full object-cover scale-105 animate-slow-zoom"
-        referrerPolicy="no-referrer"
-      />
-      <div className="container-custom relative z-20 text-center text-white">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: "easeOut" }}
-        >
-          <span className="text-gold uppercase tracking-[0.5em] text-xs mb-6 block font-medium">{t('prestige_edition')}</span>
-          <h1 className="text-4xl md:text-6xl lg:text-8xl font-serif mb-8 leading-tight">
-            {t('leadership_essence').split(' ')[0]} <br /> <span className="italic">{t('leadership_essence').split(' ').slice(1).join(' ')}</span>
-          </h1>
-          <p className="text-lg md:text-xl mb-10 max-w-2xl mx-auto text-gray-200 font-light tracking-wide">
-            {t('lucie_matsouaka')}
-          </p>
-          <div className="flex flex-col md:flex-row items-center justify-center gap-6">
-            <Link to="/magazine" className="btn-premium w-full md:w-auto">{t('read_magazine')}</Link>
-            <Link to="/tv" className="btn-gold w-full md:w-auto flex items-center justify-center gap-2">
-              <Play size={16} /> {t('watch_tv')}
-            </Link>
+    <section id="hero" className="relative min-h-[100dvh] w-full flex items-center overflow-hidden bg-black-rich text-white">
+      <img src={photo(latest.cover, 700)} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-30" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black-rich via-black-rich/80 to-black-rich/40" />
+      <div className="container-custom relative z-10 w-full pt-28 pb-14 grid md:grid-cols-12 gap-10 items-center">
+        <div className="md:col-span-7 order-2 md:order-1 text-center md:text-left">
+          <p className="text-gold uppercase tracking-[0.3em] text-xs mb-6 font-medium">{t('on_the_cover')} · {latest.title} · {latest.date[lang]}</p>
+          <h1 className="text-4xl md:text-5xl lg:text-7xl font-serif mb-8 leading-tight">{latest.headline[lang]}</h1>
+          <p className="text-lg mb-10 max-w-xl mx-auto md:mx-0 text-gray-200 font-light">{latest.intro[lang]}</p>
+          <div className="flex flex-col sm:flex-row justify-center md:justify-start gap-4">
+            <Link to="/magazine" className="btn-premium">{t('discover_issue')}</Link>
+            {lead && <Link to={`/articles/${lead.articleId}`} className="btn-gold">{t('read_portrait')}</Link>}
           </div>
-        </motion.div>
-      </div>
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 animate-bounce">
-        <div className="w-[1px] h-12 bg-white/50" />
+        </div>
+        <Link to="/magazine" className="md:col-span-5 order-1 md:order-2 block">
+          <img src={photo(latest.cover, 1000)} alt={`${latest.title} – ${latest.headline[lang]}`} fetchPriority="high" width={1000} height={1329}
+            className="w-auto max-h-[46dvh] md:max-h-[74dvh] h-auto mx-auto shadow-2xl" />
+        </Link>
       </div>
     </section>
   );
 };
 
+/** Toutes les éditions, la plus récente d'abord. */
 export const FeaturedMagazine = () => {
-  const { data: magazines, loading } = useFirestoreCollection<Magazine>('magazines');
   const { t } = useTranslation();
-  const getLocalized = useLocalizedField();
-  const magazine = magazines[0];
-
-  if (loading || !magazine) return null;
-
+  const editions = useEditions();
   return (
-    <section id="magazine" className="py-24 bg-white">
-      <div className="container-custom">
-        <div className="editorial-grid items-center">
-          <div className="md:col-span-5">
-            <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="relative group cursor-pointer"
-            >
-              <div className="absolute -inset-4 bg-gold/10 blur-2xl group-hover:bg-gold/20 transition-all duration-500" />
-              <img 
-                src={magazine.coverImage} 
-                alt={getLocalized(magazine, 'title')} loading="lazy" 
-                className="relative w-full shadow-2xl transform group-hover:scale-[1.02] transition-transform duration-500"
-                referrerPolicy="no-referrer"
-              />
-              <div className="absolute bottom-8 right-8">
-                <button className="bg-burgundy text-white p-6 rounded-full shadow-xl hover:scale-110 transition-transform">
-                  <BookOpen size={24} />
-                </button>
-              </div>
-            </motion.div>
-          </div>
-          <div className="md:col-span-7 md:pl-12">
-            <span className="text-burgundy uppercase tracking-widest text-xs font-bold mb-4 block">{t('in_kiosks')}</span>
-            <h2 className="text-4xl md:text-6xl font-serif mb-8 leading-tight">WIL <span className="italic">Mag</span></h2>
-            <p className="text-gray-600 text-lg mb-10 leading-relaxed max-w-xl">
-              {getLocalized(magazine, 'description')}
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Link to="/magazine" className="btn-premium">{t('latest_magazine')}</Link>
-              <Link to="/subscribe" className="btn-gold">{t('subscribe')}</Link>
-            </div>
-          </div>
-        </div>
+    <section id="magazine" className="bg-white">
+      <div className="container-custom pt-24 pb-12 text-center">
+        <h2 className="text-4xl md:text-5xl font-serif mb-4">{t('our_issues')}</h2>
+        <div className="w-20 h-[1px] bg-gold mx-auto" />
       </div>
+      {editions.map((e, i) => <EditionBand key={e.number || e.id} edition={e} latest={i === 0} />)}
     </section>
   );
 };
@@ -130,7 +86,7 @@ export const TVSection = () => {
               className="flex-none w-[300px] md:w-[450px] group cursor-pointer"
             >
               <div className="relative aspect-video overflow-hidden mb-4">
-                <img src={video.thumbnail} alt={getLocalized(video, 'title')} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" referrerPolicy="no-referrer" />
+                <img src={photo(video.thumbnail, 800)} alt={getLocalized(video, 'title')} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" referrerPolicy="no-referrer" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <div className="w-16 h-16 rounded-full border-2 border-white flex items-center justify-center">
                     <Play fill="white" size={24} />
@@ -149,7 +105,7 @@ export const TVSection = () => {
 };
 
 export const ArticlesGrid = () => {
-  const { data: allArticles, loading } = useFirestoreCollection<Article>('articles');
+  const { data: allArticles, loading } = useArticles();
   const articles = allArticles.filter(a => !a.isHidden);
   const { t, i18n } = useTranslation();
   const lang = toLang(i18n.language);
@@ -171,7 +127,7 @@ export const ArticlesGrid = () => {
                 <img 
                   src={articleImage(articles[0].image, 1200)} 
                   alt={getLocalized(articles[0], 'title')} 
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                  className="w-full h-full object-cover object-[50%_15%] transition-transform duration-700 group-hover:scale-105" 
                   referrerPolicy="no-referrer" 
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = DEFAULT_COVER;
@@ -196,7 +152,7 @@ export const ArticlesGrid = () => {
                     src={articleImage(article.image, 800)} 
                     loading="lazy"
                     alt={getLocalized(article, 'title')} 
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                    className="w-full h-full object-cover object-[50%_15%] transition-transform duration-700 group-hover:scale-105" 
                     referrerPolicy="no-referrer" 
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = DEFAULT_COVER;
@@ -222,20 +178,14 @@ export const ArticlesGrid = () => {
 export const PortraitOfMonth = () => {
   const { t } = useTranslation();
   return (
-    <section id="portrait" className="relative py-32 bg-black-rich overflow-hidden">
-      <div className="absolute inset-0 opacity-40">
-        <img src="https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&q=80&w=2000" alt="" loading="lazy" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-      </div>
-      <div className="container-custom relative z-10">
-        <div className="max-w-2xl">
-          <span className="text-gold uppercase tracking-[0.4em] text-xs mb-6 block">{t('portrait_month')}</span>
-          <h2 className="text-4xl md:text-5xl lg:text-7xl font-serif text-white mb-8 leading-tight">
-            {t('leadership_essence').split(' ')[0]} <span className="italic text-gold">{t('leadership_essence').split(' ').slice(1).join(' ')}</span>
-          </h2>
-          <p className="text-gray-300 text-lg mb-10 leading-relaxed italic">
-            "{t('dashboard_quote_test', 'True leadership is about opening doors where others only see walls. It is an horizon of justice.')}"
-          </p>
-          <Link to="/articles" className="btn-gold">{t('read_interview')}</Link>
+    <section id="portrait" className="bg-black-rich text-white">
+      <div className="container-custom py-20 md:py-28 grid md:grid-cols-12 gap-12 items-center">
+        <img src={photo('/photos/odette-ottou.jpg', 1000)} alt="Odette Crescence Ottou, maire de Bikok" loading="lazy" className="md:col-span-5 w-full max-w-md mx-auto aspect-[4/5] object-cover object-top" />
+        <div className="md:col-span-7">
+          <span className="text-gold uppercase tracking-[0.3em] text-xs mb-6 block">{t('portrait_month')}</span>
+          <h2 className="text-4xl md:text-6xl font-serif mb-8 leading-tight">Odette Crescence Ottou</h2>
+          <p className="text-gray-300 text-lg mb-10 leading-relaxed italic">« {t('ottou_quote')} »</p>
+          <Link to={`/articles/${id002('ottou')}`} className="btn-gold">{t('read_portrait')}</Link>
         </div>
       </div>
     </section>
@@ -275,7 +225,7 @@ export const EventsSection = () => {
           </div>}
         </div>
         <div className="relative group overflow-hidden">
-          <img src={event.image} alt={getLocalized(event, 'title')} className="w-full h-[500px] object-cover transition-transform duration-1000 group-hover:scale-105" referrerPolicy="no-referrer" />
+          <img src={photo(event.image, 1600)} alt={getLocalized(event, 'title')} className="w-full h-[500px] object-cover transition-transform duration-1000 group-hover:scale-105" referrerPolicy="no-referrer" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-12">
             <div className="text-white max-w-2xl">
               <div className="flex items-center gap-6 mb-6 text-gold uppercase tracking-widest text-xs">

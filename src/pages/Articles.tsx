@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import { Crown, Lock, Loader2, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useFirestoreCollection } from '../hooks/useFirestoreCollection';
+import { useArticles } from '../hooks/useArticles';
 import { Article } from '../types';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedField } from '../lib/i18n-utils';
@@ -16,7 +16,7 @@ export default function Articles() {
   const lang = toLang(i18n.language);
   const getLocalized = useLocalizedField();
   const isPremium = profile?.subscriptionStatus === 'premium';
-  const { data: articles, loading } = useFirestoreCollection<Article>('articles');
+  const { data: articles, loading } = useArticles();
   const [activeCategory, setActiveCategory] = React.useState('Tous');
   const [searchQuery, setSearchQuery] = React.useState('');
 
@@ -103,7 +103,7 @@ export default function Articles() {
               <img 
                 src={articleImage(article.image, 800)} 
                 loading="lazy"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                className="w-full h-full object-cover object-[50%_15%] group-hover:scale-105 transition-transform duration-700"
                 alt={getLocalized(article, 'title')}
                 referrerPolicy="no-referrer"
                 onError={(e) => {

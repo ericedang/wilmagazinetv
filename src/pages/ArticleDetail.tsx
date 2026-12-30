@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { db, doc, getDoc, updateDoc, arrayUnion, arrayRemove, OperationType, handleFirestoreError } from '../firebase';
 import { Article } from '../types';
 import { useAuth } from '../contexts/AuthContext';
-import { Loader2, ArrowLeft, Crown, Clock, User, Share2, Bookmark, Linkedin, Facebook, Twitter, Link as LinkIcon, AlertCircle, Phone } from 'lucide-react';
+import { Loader2, ArrowLeft, Crown, Clock, User, Share2, MessageCircle, Bookmark, Linkedin, Facebook, Twitter, Link as LinkIcon, AlertCircle, Phone } from 'lucide-react';
 import { motion } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import CommentSection from '../components/CommentSection';
@@ -14,6 +14,8 @@ import { useLocalizedField } from '../lib/i18n-utils';
 import { useSeo } from '../components/Seo';
 import { shorten, withLang } from '../lib/seo';
 import { articleIdFromParam, articleImage, articlePath, categoryLabel, DEFAULT_COVER, displayDate, toLang } from '../lib/content';
+import { ARTICLES_002 } from '../lib/articles-002';
+import { SocialLinks } from '../components/SocialLinks';
 import BackButton from '../components/BackButton';
 
 export default function ArticleDetail() {
@@ -223,6 +225,8 @@ export default function ArticleDetail() {
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           setArticle({ id: docSnap.id, ...docSnap.data() } as Article);
+        } else {
+          setArticle((ARTICLES_002.find(a => a.id === id) as unknown as Article) || null);
         }
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, `articles/${id}`);
@@ -308,7 +312,7 @@ export default function ArticleDetail() {
           <img 
             src={articleImage(article.image, 1600)} 
             alt={getLocalized(article, 'title')} 
-            className="w-full h-full object-cover" 
+            className="w-full h-full object-cover object-[50%_5%]" 
             referrerPolicy="no-referrer" 
             onError={(e) => {
               (e.target as HTMLImageElement).src = DEFAULT_COVER;
@@ -318,7 +322,7 @@ export default function ArticleDetail() {
 
         <div className="relative mb-16">
           <div className="prose prose-xl prose-burgundy max-w-none font-serif leading-relaxed text-gray-800">
-            <ReactMarkdown>
+            <ReactMarkdown components={{ img: ({ src, alt }) => <img src={articleImage(src as string, 1200)} alt={alt || ''} loading="lazy" className="w-full max-h-[80vh] object-contain" /> }}>
               {isPremiumRestriction ? getTruncatedContent(getLocalized(article, 'content')) : getLocalized(article, 'content')}
             </ReactMarkdown>
           </div>
@@ -413,6 +417,16 @@ export default function ArticleDetail() {
             <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400 mb-6">{t('share_this_article')}</h3>
             <div className="flex items-center gap-4">
               <a 
+                href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${shareUrl}`)}`} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-gray-600 hover:bg-[#25d366] hover:text-white transition-colors"
+                title={t('share_on_whatsapp')}
+                aria-label={t('share_on_whatsapp')}
+              >
+                <MessageCircle size={20} />
+              </a>
+              <a 
                 href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} 
                 target="_blank" 
                 rel="noopener noreferrer" 
@@ -447,6 +461,7 @@ export default function ArticleDetail() {
                 <LinkIcon size={20} />
               </button>
             </div>
+            <SocialLinks className="mt-8 text-burgundy justify-center" />
           </div>
         )}
 
