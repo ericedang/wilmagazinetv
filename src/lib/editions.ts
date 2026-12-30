@@ -38,7 +38,7 @@ export const EDITIONS: Edition[] = [
     ],
   },
   {
-    number: 1, title: 'WIL Mag N°001', cover: '/photos/couverture-001.jpg',
+    number: 1, price: '3500', title: 'WIL Mag N°001', cover: '/photos/couverture-001.jpg',
     date: T('Avril 2026', 'April 2026', 'Abril de 2026'),
     headline: T('Lucie Sobtejou Matsouaka, l’essence du leadership', 'Lucie Sobtejou Matsouaka, the essence of leadership', 'Lucie Sobtejou Matsouaka, la esencia del liderazgo'),
     intro: T(
