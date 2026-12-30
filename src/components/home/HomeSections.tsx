@@ -292,22 +292,6 @@ export const EventsSection = () => {
   );
 };
 
-export const PartnersCarousel = () => {
-  const { t } = useTranslation();
-  return (
-    <section id="partners" className="py-16 border-t border-gray-100">
-      <div className="container-custom">
-        <p className="text-center text-[10px] uppercase tracking-[0.4em] text-gray-400 mb-12">{t('trusted_by')}</p>
-        <div className="flex flex-wrap justify-center items-center gap-12 md:gap-20 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-          {['VOGUE', 'FORBES', 'UNESCO', 'ORANGE', 'AIR FRANCE'].map((partner) => (
-            <span key={partner} className="text-2xl font-serif font-bold tracking-tighter text-black-rich">{partner}</span>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
 export const ContactSection = () => {
   const { t } = useTranslation();
   const [formData, setFormData] = React.useState({ name: '', email: '', phone: '', subject: '', message: '' });
